@@ -2887,6 +2887,15 @@ inline %0BDh
 
 end 
 
+// ; addm
+inline %0BEh
+
+  movz    x12,  __arg32lo_1
+  movk    x12,  __arg32hi_1, lsl #16
+  add     x9, x9, x12
+
+end
+
 // ; cmpr
 inline %0C0h
 

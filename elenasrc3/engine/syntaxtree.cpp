@@ -123,6 +123,7 @@ void SyntaxTree :: loadTokens(TokenMap& map)
    map.add("switch_expression", SyntaxKey::SwitchExpression);
    map.add("isnil_expression", SyntaxKey::IsNilOperation);
    map.add("nil_message_op", SyntaxKey::NilMessageOperation);
+   map.add("new_array_op", SyntaxKey::NewArrayOperation);
 }
 
 bool SyntaxTree :: save(MemoryBase* section)

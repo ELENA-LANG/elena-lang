@@ -56,6 +56,11 @@ static inline TAttr operator & (const TAttr& l, const TAttr& r)
    return (TAttr)((pos_t)l & (pos_t)r);
 }
 
+static inline CompatibleMode operator | (const CompatibleMode& l, const CompatibleMode& r)
+{
+   return (CompatibleMode)((int)l | (int)r);
+}
+
 static inline bool isUnboxingRequired(TargetMode mode)
 {
    return mode == TargetMode::UnboxingRequired || mode == TargetMode::RefUnboxingRequired
@@ -384,6 +389,11 @@ static bool inline isExtensionDeclaration(SyntaxNode node)
       return true;
 
    return false;
+}
+
+static inline bool isWithSpreadOperation(SyntaxNode current)
+{
+   return SyntaxTree::gotoNode(current, SyntaxKey::SpreadOperation) == SyntaxKey::SpreadOperation;
 }
 
 // --- Interpreter ---
@@ -1820,6 +1830,8 @@ Compiler::ClassClassScope::ClassClassScope(Scope* parent, ref_t reference, Visib
 ObjectInfo Compiler::ClassClassScope :: mapType(SyntaxKey type, ustr_t identifier, TAttr mode)
 {
    bool literalMode = (mode & TAttr::LiteralName) == TAttr::LiteralName;
+
+
    // class attribute indicates to resolve the name directly
    if (type == SyntaxKey::identifier && !literalMode && moduleScope->declType.compare(identifier)) {
       return ObjectInfo{ ObjectKind::Class, { reference }, getProperClassRef() };
@@ -8355,10 +8367,7 @@ mssg_t Compiler::mapMessage(Scope& scope, SyntaxNode current, bool propertyMode,
 
    pos_t argCount = 1;
    while (current != SyntaxKey::None) {
-      if (current == SyntaxKey::SpreadOperation) {         
-         scope.raiseError(errInvalidOperation, current);
-      }
-      else argCount++;
+      argCount++;
 
       current = current.nextNode(SyntaxKey::ScopeMask);
    }
@@ -10113,14 +10122,12 @@ void Compiler::compileStaticInitializerMethod(BuildTreeWriter& writer, ClassScop
    // call the static constructor if available
    if (scope.withStaticConstructor) {
       Expression expression(this, scope, nestedWriter);
+      MessageCallOp callOp(&expression, node, mapClassSymbol(scope, scope.reference), false, false);
+      callOp.initOp(scope.moduleScope->buildins.static_init_message, EAttr::None);
 
       ArgumentsInfo args;
-
-      MessageCallContext context = { scope.moduleScope->buildins.static_init_message, 0 };
       MessageResolution resolution = { true, scope.moduleScope->buildins.static_init_message };
-
-      expression.compileMessageCall(node, mapClassSymbol(scope, scope.reference), context, resolution,
-         args, EAttr::None);
+      callOp.compile(resolution, args, EAttr::None);
 
       expression.scope.syncStack();
    }
@@ -10265,12 +10272,14 @@ ObjectInfo Compiler :: compileRedirect(BuildTreeWriter& writer, CodeScope& codeS
       }
    }
 
-   MessageCallContext context = { messageRef, getSignature(codeScope.module, messageRef) };
-   MessageResolution resolution = { true, messageRef };
-   MessagingLogic::setSignatureStacksafe(*codeScope.moduleScope, context.implicitSignatureRef, resolution.stackSafeAttr);
+   MessageCallOp callOp(&expression, node, target, false, false);
+   callOp.initOp(messageRef, EAttr::None, 0);
+   callOp.setImplicitSignature(getSignature(codeScope.module, messageRef));
 
-   ObjectInfo retVal = expression.compileMessageCall(node, target, context, resolution,
-      arguments, EAttr::None);
+   MessageResolution resolution = { true, messageRef };
+   MessagingLogic::setSignatureStacksafe(*codeScope.moduleScope, callOp.getImplicitSignatureRef(), resolution.stackSafeAttr);
+
+   ObjectInfo retVal = callOp.compile(resolution, arguments, EAttr::None);
 
    if (byRefCallMode) {
       //ref_t outputRef = resolveStrongType(codeScope, retVal.typeInfo);
@@ -10339,45 +10348,46 @@ ObjectInfo Compiler :: compileResendCode(BuildTreeWriter& writer, CodeScope& cod
 
       Expression expression(this, codeScope, writer, withDebugInfo, nullptr);
 
-      if (!propertyMode && expression.checkDynamicSpeadOperationArg(current, source)) {
-         // !! temporal
-         codeScope.raiseError(errInvalidOperation, node);
-      }
+      if (!propertyMode && isWithSpreadOperation(current))
+         expression.resolveSpeadOperationArgAtCompiletime(current, source);
 
-      MessageCallContext context = {};
+      MessageCallOp callOp(&expression, node, target, false, false);
       ArgumentsInfo arguments;
       ArgumentsInfo updatedOuterArgs;
 
-      context.weakMessage = mapMessage(codeScope, current, propertyMode, codeScope.isExtension(), false);
+      callOp.initOp(mapMessage(codeScope, current, propertyMode, codeScope.isExtension(), false), EAttr::None);
 
       int resolvedNillableArgs = 0;
       mssg_t resolvedMessage = _logic->resolveSingleDispatch(*codeScope.moduleScope,
-         retrieveType(codeScope, source), context.weakMessage, isSelfCall(source), resolvedNillableArgs);
+         retrieveType(codeScope, source), callOp.getOpMessageId(), isSelfCall(source), resolvedNillableArgs);
 
       ref_t expectedSignRef = 0;
       if (resolvedMessage)
          codeScope.module->resolveAction(getAction(resolvedMessage), expectedSignRef);
 
-      if (!test(context.weakMessage, FUNCTION_MESSAGE))
+      if (!callOp.isFunctionMessage())
          arguments.add(source);
 
-      Expression::ArgumentListType argListType = Expression::ArgumentListType::Normal;
-      context.implicitSignatureRef = expression.compileMessageArguments(current, arguments, expectedSignRef,
-         EAttr::NoPrimitives, argListType, resolvedNillableArgs);
+      ArgumentListType argListType = ArgumentListType::Normal;
+      callOp.setImplicitSignature(expression.compileMessageArguments(current, arguments, expectedSignRef,
+         EAttr::NoPrimitives, argListType, resolvedNillableArgs));
 
       EAttr opMode = EAttr::CheckShortCircle;
-      if (argListType == Expression::ArgumentListType::VariadicArgList || argListType == Expression::ArgumentListType::VariadicArgListWithTypecasting) {
-         context.weakMessage |= VARIADIC_MESSAGE;
+      if (argListType == ArgumentListType::VariadicArgList || argListType == ArgumentListType::VariadicArgListWithTypecasting) {
+         callOp.markAsVariadic();
 
-         if (getArgCount(context.weakMessage) > 2)
-            context.weakMessage = overwriteArgCount(context.weakMessage, 2);
+         mssg_t message = callOp.getOpMessageId();
+         if (getArgCount(message) > 2)
+            callOp.overrideOp(overwriteArgCount(message, 2));
 
          opMode = opMode |
-            ((argListType == Expression::ArgumentListType::VariadicArgList) ? EAttr::WithVariadicArg : EAttr::WithVariadicArgCast);
+            ((argListType == ArgumentListType::VariadicArgList) ? EAttr::WithVariadicArg : EAttr::WithVariadicArgCast);
+      }
+      else if (argListType == ArgumentListType::SpreadingArgList) {
+         callOp.markAsWeak();
       }
 
-      retVal = expression.compileMessageCall(node, target, context, { context.weakMessage },
-         arguments, opMode);
+      retVal = callOp.compile({ callOp.getOpMessageId() }, arguments, opMode);
 
       expression.scope.syncStack();
    }
@@ -10656,7 +10666,8 @@ ObjectInfo Compiler::Expression :: compileByRefHandlerCall(ObjectInfo target, re
 
    ObjectInfo tempRetVal = declareTempLocal(targetRef, false);
 
-   MessageCallContext context = { handler, 0 };
+   MessageCallOp callOp(this, {}, target, false, false);
+   callOp.initOp(handler, EAttr::None, getSignature(scope.module, handler));
    MessageResolution resolution = { true, handler };
    if (methodScope.isExtension) {
       resolution.extensionRef = methodScope.getClassRef();
@@ -10670,11 +10681,9 @@ ObjectInfo Compiler::Expression :: compileByRefHandlerCall(ObjectInfo target, re
 
    addOutRetVal(arguments, tempRetVal);
 
-   context.implicitSignatureRef = getSignature(scope.module, handler);
-   MessagingLogic::setSignatureStacksafe(*scope.moduleScope, context.implicitSignatureRef, resolution.stackSafeAttr);
+   MessagingLogic::setSignatureStacksafe(*scope.moduleScope, callOp.getImplicitSignatureRef(), resolution.stackSafeAttr);
 
-   /*ObjectInfo retVal = */compileMessageCall({}, target, context, resolution,
-      arguments, EAttr::AllowPrivateCall);
+   /*ObjectInfo retVal = */callOp.compile(resolution, arguments, EAttr::AllowPrivateCall);
 
    // return temp variable
    ObjectInfo retVal = boxArgument(tempRetVal, false, true, false);
@@ -10716,27 +10725,27 @@ void Compiler :: compileAsyncInvoker(BuildTreeWriter& writer, MethodScope& metho
    ArgumentsInfo arguments;
 
    ObjectInfo target = methodScope.mapSelf();
-   MessageCallContext context = { asyncFunction, 0 };
+   MessageCallOp callOp(&expression, {}, target, false, false);
+   callOp.initOp(asyncFunction, EAttr::None);
    MessageResolution resolution = { true, asyncFunction };
 
    for (auto it = methodScope.parameters.start(); !it.eof(); ++it) {
       arguments.add(methodScope.mapParameter(it.key(), EAttr::None));
    }
 
-   context.implicitSignatureRef = getSignature(codeScope.module, asyncFunction);
-   MessagingLogic::setSignatureStacksafe(*codeScope.moduleScope, context.implicitSignatureRef, resolution.stackSafeAttr);
+   callOp.setImplicitSignature(getSignature(codeScope.module, asyncFunction));
+   MessagingLogic::setSignatureStacksafe(*codeScope.moduleScope, callOp.getImplicitSignatureRef(), resolution.stackSafeAttr);
 
-   ObjectInfo retVal = expression.compileMessageCall({}, target, context, resolution,
-      arguments, EAttr::AllowPrivateCall);
+   ObjectInfo retVal = callOp.compile(resolution, arguments, EAttr::AllowPrivateCall);
 
    mssg_t resultMessage = encodeMessage(codeScope.module->mapAction(RESULT_MESSAGE, 0, false),
       1, PROPERTY_MESSAGE);
    
    arguments.clear();
    arguments.add(retVal);
-   context = { resultMessage, 0 };
-   expression.compileMessageCall({}, retVal, context, resultMessage,
-      arguments, EAttr::None);
+   callOp = { &expression, {}, retVal, false, false };
+   callOp.initOp(resultMessage, EAttr::None);
+   callOp.compile(resultMessage, arguments, EAttr::None);
 
    expression.scope.syncStack();
 
@@ -11162,16 +11171,16 @@ void Compiler :: compileAsyncMethod(BuildTreeWriter& writer, MethodScope& scope,
    args.add(mapClassSymbol(scope, baseRef));
    args.add(retVal);
 
-   MessageCallContext context = { encodeMessage(scope.module->mapAction(PROCEED_MESSAGE, 0, false), 2, 0), 0 };
+   MessageCallOp callOp(&expression, node, args[0], false, false);
+   callOp.initOp(encodeMessage(scope.module->mapAction(PROCEED_MESSAGE, 0, false), 2, 0), EAttr::None);
 
    int resolvedNillableArgs = 0;
    MessageResolution resolution = _logic->resolveSingleDispatch(*scope.moduleScope,
-      retrieveType(scope, args[0]), context.weakMessage, false, resolvedNillableArgs);
+      retrieveType(scope, args[0]), callOp.getOpMessageId(), false, resolvedNillableArgs);
    if (resolution.message)
       resolution.resolved = true;
 
-   retVal = expression.compileMessageCall(node, args[0], context, resolution,
-      args, EAttr::None);
+   retVal = callOp.compile(resolution, args, EAttr::None);
 
    //   return a result
    expression.compileConverting(node, retVal, scope.info.outputRef,
@@ -11305,12 +11314,12 @@ void Compiler::callInitMethod(Expression& expression, SyntaxNode node, ClassInfo
       ArgumentsInfo args;
       args.add({ ObjectKind::Object, { reference }, 0 });
 
-      MessageCallContext context = { expression.scope.moduleScope->buildins.init_message, 0 };
+      MessageCallOp callOp(&expression, node, args[0], false, false);
+      callOp.initOp(expression.scope.moduleScope->buildins.init_message, EAttr::None);
       MessageResolution resolution = { true, expression.scope.moduleScope->buildins.init_message };
       MessagingLogic::setSignatureStacksafe(*expression.scope.moduleScope, 0, resolution.stackSafeAttr);
 
-      expression.compileMessageCall(node, args[0], context, resolution,
-         args, EAttr::None);
+      callOp.compile(resolution, args, EAttr::None);
    }
 }
 
@@ -11346,11 +11355,11 @@ void Compiler :: compileInplaceDefConstructorCode(BuildTreeWriter& writer, Synta
    mssg_t privateHandler = declareInplaceConstructorHandler(scope.message, scope.info, *classScope, classClassScope);
 
    // calling the byref handler
-   Expression expression(this, codeScope, writer, classScope->withDebugInfo, nullptr);
-   ArgumentsInfo arguments;
-
    scope.selfLocal = codeScope.newLocal();
    writer.appendNode(BuildKey::Assigning, scope.selfLocal);
+
+   Expression expression(this, codeScope, writer, classScope->withDebugInfo, nullptr);
+   ArgumentsInfo arguments;
 
    ObjectInfo target = mapClassSymbol(scope, classScope->reference);
    MessageResolution resolution = { true, privateHandler };
@@ -11360,12 +11369,12 @@ void Compiler :: compileInplaceDefConstructorCode(BuildTreeWriter& writer, Synta
       arguments.add(scope.mapParameter(it.key(), EAttr::None));
    }
 
-   MessageCallContext context = { privateHandler, getSignature(scope.module, privateHandler) };
+   MessageCallOp callOp(&expression, {}, target, false, false);
+   callOp.initOp(privateHandler, EAttr::None, getSignature(scope.module, privateHandler));
 
-   MessagingLogic::setSignatureStacksafe(*scope.moduleScope, context.implicitSignatureRef, resolution.stackSafeAttr);
+   MessagingLogic::setSignatureStacksafe(*scope.moduleScope, callOp.getImplicitSignatureRef(), resolution.stackSafeAttr);
    
-   expression.compileMessageCall({}, target, context, resolution,
-      arguments, EAttr::AllowPrivateCall);
+   callOp.compile(resolution, arguments, EAttr::AllowPrivateCall);
 
    // return the created object
    expression.writeObjectInfo(scope.mapSelf(), current);
@@ -14297,6 +14306,9 @@ ObjectInfo Compiler::Expression :: compile(SyntaxNode node, TypeInfo targetType,
       case SyntaxKey::Message:
          assert(false);
          break;
+      case SyntaxKey::SpreadOperation:
+         scope.raiseError(errInvalidOperation, current);
+         break;
       default:
          retVal = compileObject(node, mode);
          break;
@@ -14338,8 +14350,9 @@ ObjectInfo Compiler::Expression::compileInterpolation(SyntaxNode node)
    }
    else scope.raiseError(errInvalidOperation, node);
 
-   MessageCallContext context = { messageRef, 0 };
-   return compileMessageCall(node, source, context, messageRef, arguments, EAttr::StrongResolved | EAttr::NoExtension);
+   MessageCallOp callOp(this, node, source, false, false);
+   callOp.initOp(messageRef, EAttr::NoExtension);
+   return callOp.compile(messageRef, arguments, EAttr::StrongResolved | EAttr::NoExtension);
 }
 
 ObjectInfo Compiler::Expression :: compileObject(SyntaxNode node, ExpressionAttribute mode)
@@ -14507,61 +14520,6 @@ bool Compiler::Expression :: resolveAndValidate(ObjectInfo target, ref_t targetR
    return false;
 }
 
-static inline bool isFunctionCall(ModuleBase* module, mssg_t message, pos_t argCount)
-{
-   if (!test(message, FUNCTION_MESSAGE))
-      return false;
-
-   ref_t actionRef = module->mapAction(INVOKE_MESSAGE, 0, false);
-   mssg_t expected = encodeMessage(actionRef, argCount, FUNCTION_MESSAGE);
-
-   return message == expected;
-}
-
-mssg_t Compiler::Expression :: resolveMessageAtCompileTime(ObjectInfo source, bool ignoreVariadics, bool asyncOp, MessageCallContext& callContext,
-   ref_t& expectedSignRef, int& resolvedNillableArgs, EAttr& paramMode)
-{
-   if (callContext.templateArgCount > 0) {
-      // try to resolve the extension expected signature
-      resolvedExtensionTemplate(source, callContext);
-      if (callContext.implicitSignatureRef)
-         expectedSignRef = getArgumentSignature(scope.module, callContext.implicitSignatureRef);
-   }
-
-   mssg_t resolvedMessage = compiler->_logic->resolveSingleDispatch(*scope.moduleScope,
-      compiler->retrieveType(scope, source), callContext.weakMessage, isSelfCall(source), resolvedNillableArgs);
-
-   if (test(callContext.weakMessage, FUNCTION_MESSAGE) && asyncOp && resolvedMessage) {
-      ref_t functionRef = compiler->retrieveType(scope, source);
-
-      // check if the async function exists
-      mssg_t asyncMessage = compiler->overwriteAsAsyncFunction(scope, resolvedMessage);
-
-      CheckMethodResult dummy = {};
-      if (MessagingLogic::checkMethod(*scope.moduleScope, functionRef, asyncMessage, dummy)) {
-         callContext.weakMessage = asyncMessage;
-         resolvedMessage = asyncMessage;
-      }
-   }
-
-   if (!resolvedMessage && !ignoreVariadics) {
-      ref_t variadicMssg = MessagingLogic::resolveVariadicMessage(*scope.moduleScope, callContext.weakMessage);
-
-      resolvedMessage = compiler->_logic->resolveSingleDispatch(*scope.moduleScope,
-         compiler->retrieveType(scope, source), variadicMssg, isSelfCall(source), resolvedNillableArgs);
-      if (resolvedMessage) {
-         callContext.weakMessage = variadicMssg;
-         paramMode = paramMode | EAttr::WithVariadicArg;
-      }
-   }
-   else paramMode = paramMode | EAttr::AllowGenericSignature;
-
-   if (resolvedMessage)
-      scope.module->resolveAction(getAction(resolvedMessage), expectedSignRef);
-
-   return resolvedMessage;
-}
-
 void Compiler::Expression :: unboxAutoRangeCollection(SyntaxNode& spreadNode, SyntaxNode& tupleNode, ObjectInfo source,
    ref_t actionRef, bool functionMode)
 {
@@ -14618,11 +14576,8 @@ static inline void unboxTupleCollection(SyntaxNode& spreadNode, SyntaxNode& tupl
    tupleNode.setKey(SyntaxKey::Expression);
 }
 
-bool Compiler::Expression :: checkDynamicSpeadOperationArg(SyntaxNode current, ObjectInfo source)
+void Compiler::Expression :: resolveSpeadOperationArgAtCompiletime(SyntaxNode current, ObjectInfo source)
 {
-   if (SyntaxTree::gotoNode(current, SyntaxKey::SpreadOperation) != SyntaxKey::SpreadOperation)
-      return false;
-
    IdentifierString messageStr;
    parseMessageAndGoToArguments(current, messageStr);
 
@@ -14650,14 +14605,12 @@ bool Compiler::Expression :: checkDynamicSpeadOperationArg(SyntaxNode current, O
                   functionMode);
                break;
             default:
-               return true;
+               break;
          }
       }
 
       current = current.nextNode(SyntaxKey::ScopeMask);
    }
-
-   return false;
 }
 
 inline void Compiler::Expression :: loadMessagingScope(ObjectInfo source, bool ignoreVariadics, MessagingScope& callScope)
@@ -14675,58 +14628,50 @@ ObjectInfo Compiler::Expression :: compileMessageOperationR(SyntaxNode node, Syn
 {
    ObjectInfo retVal = {};
 
-   if (!propertyMode && checkDynamicSpeadOperationArg(messageNode, source)) {
-      // !! temporal
-      scope.raiseError(errInvalidOperation, node);
-   }
+   if (!propertyMode && isWithSpreadOperation(messageNode))
+      resolveSpeadOperationArgAtCompiletime(messageNode, source);
 
-   ref_t templateArgs[ARG_COUNT] = {};
-   MessagingScope callScope = {};
-   loadMessagingScope(source, ignoreVariadics, callScope);
-   callScope.ignoreExtensions = EAttrs::test(attrs, EAttr::NoExtension);
-   callScope.context.weakMessage = compiler->mapMessage(scope, messageNode, propertyMode,
-      source.kind == ObjectKind::Extension, probeMode);
+   MessageCallOp callOp(this, node, source, ignoreVariadics,
+      EAttrs::testAndExclude(attrs, EAttr::AsyncOp));
+   callOp.initOp(compiler->mapMessage(scope, messageNode, propertyMode,
+      source.kind == ObjectKind::Extension, probeMode), attrs);
 
-   if (propertyMode || !test(callScope.context.weakMessage, FUNCTION_MESSAGE))
+   if (propertyMode || !callOp.isFunctionMessage())
       arguments.add(source);
 
    if (messageNode.nextNode() == SyntaxKey::TemplateArg) {
       messageNode = messageNode.nextNode();
-      while (messageNode == SyntaxKey::TemplateArg) {
-         templateArgs[callScope.context.templateArgCount++] = compiler->resolveStrongTypeAttribute(scope, messageNode, TAttr::None).typeRef;
 
-         messageNode = messageNode.nextNode();
-      }
-
-      callScope.context.templateArgs = templateArgs;
+      // NOTE : initTemplateArgs goes through the templare arguments
+      callOp.initTemplateArgs(messageNode);
    }
    
    EAttr paramMode = EAttr::NoPrimitives;
    ref_t expectedSignRef = 0;
    int resolvedNillableArgs = 0;
-   mssg_t resolvedMessage = (source.mode != TargetMode::Weak) 
-      ? resolveMessageAtCompileTime(source, ignoreVariadics, EAttrs::testAndExclude(attrs, EAttr::AsyncOp), 
-         callScope.context, expectedSignRef, resolvedNillableArgs, paramMode) : 0;
+   mssg_t resolvedMessage = callOp.resolveMessageAtCompileTime(expectedSignRef, resolvedNillableArgs, paramMode);
 
    ArgumentListType argListType = ArgumentListType::Normal;
-   callScope.context.implicitSignatureRef = compileMessageArguments(messageNode, arguments, expectedSignRef, paramMode,
-      argListType, resolvedNillableArgs);
+   callOp.setImplicitSignature(
+      compileMessageArguments(messageNode, arguments, expectedSignRef, paramMode, argListType, resolvedNillableArgs));
 
-   if (!resolvedMessage && source.kind == ObjectKind::PropertyNameLiteral && isFunctionCall(scope.module, callScope.context.weakMessage, 1)) {
+   if (!resolvedMessage && source.kind == ObjectKind::PropertyNameLiteral && callOp.isFunctionCall(1)) {
       // HOTFIX : recognize a property call and replace it with a direct operation
-      callScope.context.weakMessage = encodeMessage(source.reference, 1, PROPERTY_MESSAGE);
-
-      source = arguments[0];
+      callOp.overrideOp(encodeMessage(source.reference, 1, PROPERTY_MESSAGE), arguments[0]);
    }
 
    EAttr opMode = EAttrs::testAndExclude(attrs, EAttr::StackUnsafe) ? EAttr::StackUnsafe : EAttr::None;
    if (argListType == ArgumentListType::VariadicArgList || argListType == ArgumentListType::VariadicArgListWithTypecasting) {
-      callScope.context.weakMessage |= VARIADIC_MESSAGE;
+      callOp.markAsVariadic();
 
-      opMode = argListType == Expression::ArgumentListType::VariadicArgList ? EAttr::WithVariadicArg : EAttr::WithVariadicArgCast;
+      opMode = argListType == ArgumentListType::VariadicArgList ? EAttr::WithVariadicArg : EAttr::WithVariadicArgCast;
+   }
+   else if (argListType == ArgumentListType::SpreadingArgList) {
+      callOp.markAsWeak();
+      opMode = opMode | EAttr::WithSpreadArg;
    }
 
-   auto byRefResolution = MessagingLogic::resolveByRefHandler(*this, *scope.moduleScope, callScope, expectedType);
+   auto byRefResolution = callOp.resolveByRefHandler(expectedType);
    if (byRefResolution.resolved && checkValidity(source, byRefResolution, false)) {
       ObjectInfo tempRetVal = declareTempLocal(expectedType.typeRef, false);
 
@@ -14735,13 +14680,11 @@ ObjectInfo Compiler::Expression :: compileMessageOperationR(SyntaxNode node, Syn
       if (tempRetVal.kind == ObjectKind::TempLocalAddress)
          writer->appendNode(BuildKey::ByRefOpMark, tempRetVal.argument);
 
-      compileMessageCall(node, source, callScope.context, byRefResolution,
-         arguments, opMode);
+      callOp.compile(byRefResolution, arguments, opMode);
 
       retVal = tempRetVal;
    }
-   else retVal = compileMessageCall(node, source, callScope.context, callScope.context.weakMessage,
-      arguments, opMode);
+   else retVal = callOp.compile(callOp.getOpMessageId(), arguments, opMode);
 
    return retVal;
 }
@@ -15559,9 +15502,9 @@ ObjectInfo Compiler::Expression::typecastObject(SyntaxNode node, ObjectInfo sour
    ArgumentsInfo arguments;
    arguments.add(source);
 
-   MessageCallContext context = { typecastMssg, 0 };
-   ObjectInfo retVal = compileMessageCall(node, source, context, typecastMssg,
-      arguments, EAttr::None);
+   MessageCallOp callOp(this, node, source, false, false);
+   callOp.initOp(typecastMssg, EAttr::None);
+   ObjectInfo retVal = callOp.compile(typecastMssg, arguments, EAttr::None);
    // NOTE : typecasting message is guaranteed to return the instance of the target type
    retVal.typeInfo = { targetRef };
 
@@ -16275,7 +16218,7 @@ ObjectInfo Compiler::Expression :: compileSwitchOperation(SyntaxNode node, ref_t
    return retVal;
 }
 
-ObjectInfo Compiler::Expression :: compileAddressOperation(SyntaxNode node, ref_t targetRef)
+ObjectInfo Compiler::Expression :: compileAddressOperation(SyntaxNode node, ref_t/* targetRef*/)
 {
    ObjectInfo info = compile(node, {}, EAttr::None);
 
@@ -16452,9 +16395,9 @@ ObjectInfo Compiler::Expression::compileTupleAssigning(SyntaxNode node)
       ref_t actionRef = scope.module->mapAction(REFER_MESSAGE, 0, false);
       mssg_t getter = encodeMessage(actionRef, 2, 0);
 
-      MessageCallContext context = { getter, 0 };
-      ObjectInfo sourceVar = compileMessageCall(node, exprVal, context, getter,
-         arguments, EAttr::None);
+      MessageCallOp callOp(this, node, exprVal, false, false);
+      callOp.initOp(getter, EAttr::None);
+      ObjectInfo sourceVar = callOp.compile(getter, arguments, EAttr::None);
 
       bool nillableOp = false;
       compileAssigningOp(targetVar, sourceVar, nillableOp);
@@ -16493,7 +16436,8 @@ ObjectInfo Compiler::Expression :: validateObject(SyntaxNode node, ObjectInfo re
 
 ObjectInfo Compiler::Expression::compileNewOp(SyntaxNode node, ObjectInfo source, ref_t signRef, ArgumentsInfo& arguments)
 {
-   MessageCallContext context = { 0, signRef };
+   MessageCallOp callOp(this, node, source, false, false);
+   callOp.initOp(0, EAttr::None, signRef);
 
    if (source.kind == ObjectKind::ConstantLiteral) {
       IdentifierString valueStr(scope.module->resolveConstant(source.reference));
@@ -16513,14 +16457,15 @@ ObjectInfo Compiler::Expression::compileNewOp(SyntaxNode node, ObjectInfo source
       NamespaceScope* nsScope = Scope::getScope<NamespaceScope>(scope, Scope::ScopeLevel::Namespace);
       auto constInfo = nsScope->extensions.get(conversionMssg);
       if (constInfo.value1) {
-         context.weakMessage = constInfo.value2;
          source = compiler->mapClassSymbol(scope, constInfo.value1);
+         callOp.overrideOp(constInfo.value2);
+         callOp.overrideTarget(source);
       }
       else scope.raiseError(errInvalidOperation, node);
    }
-   else context.weakMessage = overwriteArgCount(scope.moduleScope->buildins.constructor_message, arguments.count_pos());
+   else callOp.overrideOp(overwriteArgCount(scope.moduleScope->buildins.constructor_message, arguments.count_pos()));
 
-   ObjectInfo retVal = compileMessageCall(node, source, context, context.weakMessage, arguments, EAttr::StrongResolved | EAttr::NoExtension | EAttr::CheckShortCircle);
+   ObjectInfo retVal = callOp.compile(callOp.getOpMessageId(), arguments, EAttr::StrongResolved | EAttr::NoExtension | EAttr::CheckShortCircle);
 
    if (arguments.count_pos() < 2 && (source.kind == ObjectKind::Class || source.kind == ObjectKind::ClassSelf)) {
       pos_t argCount = arguments.count_pos() + 1;
@@ -16542,6 +16487,58 @@ ObjectInfo Compiler::Expression::compileNewOp(SyntaxNode node, ObjectInfo source
 
    // HOTFIX : to use weak reference for the created class
    retVal.typeInfo = { source.reference };
+
+   return retVal;
+}
+
+bool Compiler::Expression :: setSignatureElement(ObjectInfo argInfo, ref_t* signatures, size_t& signatureLen,
+   ArgumentListType& argListType, bool lastVArg, bool isNillable)
+{
+   if ((argInfo.mode == TargetMode::UnboxingVarArgument || argInfo.mode == TargetMode::UnboxingAndTypecastingVarArgument) && signatureLen < ARG_COUNT) {
+      if (argInfo.typeInfo.elementRef) {
+         signatures[signatureLen++] = argInfo.typeInfo.elementRef;
+      }
+      else signatures[signatureLen++] = scope.moduleScope->buildins.superReference;
+
+      if (argListType == ArgumentListType::Normal) {
+         argListType = argInfo.mode == TargetMode::UnboxingVarArgument
+            ? ArgumentListType::VariadicArgList : ArgumentListType::VariadicArgListWithTypecasting;
+      }
+      else return false;
+   }
+   else if (isNillable && argInfo.kind == ObjectKind::Nil) {
+      // pass nil as strong typed one
+      signatureLen++;
+   }
+   else {
+      ref_t argRef = compiler->resolveStrongType(scope, argInfo.typeInfo);
+      if (signatureLen >= ARG_COUNT || lastVArg) {
+         // for variadic last argument - do not overwrite the signature
+         signatureLen++;
+      }
+      else if (argRef) {
+         signatures[signatureLen++] = argRef;
+      }
+      else signatures[signatureLen++] = scope.moduleScope->buildins.superReference;
+   }
+   return true;
+}
+
+ObjectInfo Compiler::Expression :: compileRuntimeSpreadOperation(SyntaxNode current)
+{
+   if (isSimpleNode(current)) {
+      current = current.firstChild(SyntaxKey::ScopeMask);
+   }
+   else scope.raiseError(errInvalidOperation, current);
+
+   ObjectInfo retVal = compile(current, 0, EAttr::Parameter | EAttr::RetValExpected | EAttr::NoPrimitives);
+
+   if(!compiler->_logic->isCompatible(*scope.moduleScope, { V_OBJARRAY }, retVal.typeInfo, CompatibleMode::IgnoreNils | CompatibleMode::CheckElement))
+      scope.raiseError(errInvalidOperation, current);
+
+   if (retVal.kind != ObjectKind::Local && retVal.kind != ObjectKind::TempLocal) {
+      retVal = saveToTempLocal(retVal);
+   }
 
    return retVal;
 }
@@ -16580,35 +16577,26 @@ ref_t Compiler::Expression :: compileMessageArguments(SyntaxNode current, Argume
          auto argInfo = compile(current, signatures[signatureLen],
             paramMode | (isNillable ? EAttr::Nillable : EAttr::None));
 
-         if ((argInfo.mode == TargetMode::UnboxingVarArgument || argInfo.mode == TargetMode::UnboxingAndTypecastingVarArgument) && signatureLen < ARG_COUNT) {
-            if (argInfo.typeInfo.elementRef) {
-               signatures[signatureLen++] = argInfo.typeInfo.elementRef;
-            }
-            else signatures[signatureLen++] = scope.moduleScope->buildins.superReference;
+         if (!setSignatureElement(argInfo, signatures, signatureLen, argListType,
+            variadicArg && signatureLen == signatureMaxLength - 1, isNillable))
+         {
+            scope.raiseError(errInvalidOperation, current);
+         }
 
-            if (argListType == ArgumentListType::Normal) {
-               argListType = argInfo.mode == TargetMode::UnboxingVarArgument
-                  ? ArgumentListType::VariadicArgList : ArgumentListType::VariadicArgListWithTypecasting;
-            }
-            else scope.raiseError(errInvalidOperation, current);
-         }
-         else if (isNillable && argInfo.kind == ObjectKind::Nil) {
-            // pass nil as strong typed one
-            signatureLen++;
-         }
-         else {
-            ref_t argRef = compiler->resolveStrongType(scope, argInfo.typeInfo);
-            if (signatureLen >= ARG_COUNT || (variadicArg && signatureLen == signatureMaxLength - 1)) {
-               // for variadic last argument - do not overwrite the signature
-               signatureLen++;
-            }
-            else if (argRef) {
-               signatures[signatureLen++] = argRef;
-            }
-            else signatures[signatureLen++] = superReference;
-         }
          arguments.add(argInfo);
          argMask <<= 1;
+      }
+      else if (current == SyntaxKey::SpreadOperation) {
+         // NOTE : temporally, message must have only a single argument with spread operator
+         if (argMask != 1 || current.nextNode() == SyntaxKey::Expression)
+            scope.raiseError(errInvalidOperation, current);
+
+         auto argInfo = compileRuntimeSpreadOperation(current);
+         arguments.add(argInfo);
+
+         argListType = ArgumentListType::SpreadingArgList;
+         // the mesage must be weak
+         signatureLen = 0;
       }
 
       current = current.nextNode();
@@ -17181,84 +17169,16 @@ void Compiler::Expression::handleNillableAssign(SyntaxNode node, ObjectInfo targ
    scope.raiseWarning(WARNING_LEVEL_1, wrnAssigningNillable, node);
 }
 
-BuildKey Compiler::Expression :: defineCallOperation(SyntaxNode node, ObjectInfo target, CheckMethodResult& result, ObjectInfo& retVal, ref_t& targetRef,
-   bool withVArgParam, bool checkShortCircle, bool& indexedCallMode)
+void Compiler::Expression :: compileCallOperation(SyntaxNode node, ObjectInfo target, ref_t targetRef,
+   BuildKey operation, mssg_t operationArg, bool indexedCallMode,
+   bool targetOverridden)
 {
-   BuildKey operation = BuildKey::CallOp;
-
-   switch ((MethodHint)result.kind) {
-      case MethodHint::Sealed:
-         if (result.constRef && compiler->_optMode) {
-            NamespaceScope* nsScope = Scope::getScope<NamespaceScope>(scope, Scope::ScopeLevel::Namespace);
-
-            retVal = nsScope->defineObjectInfo(result.constRef, EAttr::None, true);
-
-            operation = BuildKey::None;
-         }
-         else operation = BuildKey::DirectCallOp;
-         // HOTFIX : do not box the variadic argument target for the direct operation
-         if (withVArgParam)
-            result.stackSafe = true;
-
-         if (checkShortCircle && validateShortCircle(result.message, target)) {
-            bool functionMode = test(result.message, FUNCTION_MESSAGE);
-            if (compiler->_verbose) {
-               showContextInfo(result.message, targetRef, infoMessageInfo);
-            }
-
-            if (target.kind == ObjectKind::ConstructorSelf) {
-               scope.raiseError(errRedirectToItself, node);
-            }
-            else scope.raiseWarning(WARNING_LEVEL_1, wrnCallingItself, functionMode ? findFunctionNode(node) : findMessageNode(node));
-         }
-
-         break;
-      case MethodHint::Fixed:
-         operation = BuildKey::SemiDirectCallOp;
-         break;
-      case MethodHint::ByIndex:
-         if (compiler->_logic->isSealedClass(*scope.moduleScope, targetRef)) {
-            operation = BuildKey::DirectCallOp;
-            // HOTFIX : resolve the origin of the static method
-            if (test(result.message, STATIC_MESSAGE)) {
-               targetRef = compiler->_logic->resolveStaticMethodOrigin(*scope.moduleScope, targetRef, result.message);
-
-               assert(targetRef != 0);
-            }
-         }
-         else operation = BuildKey::SemiDirectCallOp;
-
-         indexedCallMode = true;
-         break;
-      default:
-         break;
-   }
-
-   return operation;
-}
-
-void Compiler::Expression :: compileCallOperation(SyntaxNode node, ObjectInfo& target,
-   bool found, BuildKey operation, ref_t targetRef,
-   MessageResolution& resolution, int stackSafe, ArgumentsInfo& arguments,
-   bool indexedCallMode, bool targetOverridden, ExpressionAttributes mode)
-{
-   bool vargCastingRequired = EAttrs::testAndExclude(mode.attrs, EAttr::WithVariadicArgCast);
-   bool argUnboxingRequired = vargCastingRequired || EAttrs::testAndExclude(mode.attrs, EAttr::WithVariadicArg);
-
-   ObjectInfo lenLocal = {};
-   ArgumentListType argListType = vargCastingRequired ?
-      ArgumentListType::VariadicArgListWithTypecasting
-      : (argUnboxingRequired ? ArgumentListType::VariadicArgList : ArgumentListType::Normal);
-
-   writeMessageArguments(target, resolution.message, arguments, lenLocal,
-      resolution.stackSafeAttr, targetOverridden, found, argListType, stackSafe);
-
    if (!targetOverridden) {
       writer->appendNode(BuildKey::Argument, 0);
    }
    else writeObjectInfo(target, node);
 
-   writer->newNode(operation, resolution.message);
+   writer->newNode(operation, operationArg);
 
    if (targetRef)
       writer->appendNode(BuildKey::Type, targetRef);
@@ -17266,118 +17186,18 @@ void Compiler::Expression :: compileCallOperation(SyntaxNode node, ObjectInfo& t
       writer->appendNode(BuildKey::IndexTableMode);
 
    writer->closeNode();
-
-   if (argUnboxingRequired) {
-      writer->appendNode(BuildKey::LoadingIndex, lenLocal.argument);
-      writer->appendNode(BuildKey::FreeVarStack);
-   }
 }
 
-ObjectInfo Compiler::Expression :: compileMessageCall(SyntaxNode node, ObjectInfo target, MessageCallContext& context, MessageResolution resolution,
-   ArgumentsInfo& arguments, ExpressionAttributes mode)
+void Compiler::Expression :: freeVArgList(ObjectInfo lenLocal)
 {
-   bool checkShortCircle = EAttrs::testAndExclude(mode.attrs, EAttr::CheckShortCircle);
-   bool allowPrivateCall = EAttrs::testAndExclude(mode.attrs, EAttr::AllowPrivateCall);
-   bool indexedCallMode = false;
+   writer->appendNode(BuildKey::LoadingIndex, lenLocal.argument);
+   writer->appendNode(BuildKey::FreeVarStack);
+}
 
-   BuildKey operation = BuildKey::CallOp;
-
-   ObjectInfo retVal(ObjectKind::Object);
-   
-   if (!resolution.resolved) {
-      MessagingScope callScope = {};
-      loadMessagingScope(target, false, callScope);
-      callScope.ignoreExtensions = EAttrs::testAndExclude(mode.attrs, EAttr::NoExtension);
-      callScope.context = context;
-
-      resolution = MessagingLogic::resolveMessageAtCompileTime(*this, *scope.moduleScope, callScope, false);
-   }
-
-   if (resolution.extensionRef) {
-      // if extension was found - make it a operation target
-      target = { ObjectKind::ConstantRole, { resolution.extensionRef }, resolution.extensionRef };
-   }
-
-   bool functionMode = test(resolution.message, FUNCTION_MESSAGE);
-   if (functionMode/* && target.kind != ObjectKind::ConstantRole*/) {
-      resolution.stackSafeAttr >>= 1;
-   }
-   else resolution.stackSafeAttr &= 0xFFFFFFFE; // exclude the stack safe target attribute, it should be set by compileMessage
-
-   ref_t targetRef = compiler->resolveStrongType(scope, target.typeInfo);
-
-   CheckMethodResult result = {};
-   bool found = resolveAndValidate(target, targetRef, resolution.message, result,
-      target.mode == TargetMode::Weak, allowPrivateCall);
-   if (found) {
-      resolution.message = result.message;
-   }
-   else if (target.kind == ObjectKind::SelfLocal && target.mode == TargetMode::None) {
-      MethodScope* methodScope = Scope::getScope<MethodScope>(scope, Scope::ScopeLevel::Method);
-      if (methodScope && methodScope->message == resolution.message) {
-         // HOTFIX : if the target is selflocal -> mark as a weak operation
-         target.mode = TargetMode::Weak;
-      }
-   }
-
-   if (found) {
-      if (result.throwOp)
-         retVal.mode = TargetMode::ThrowOp;
-
-      retVal.typeInfo = result.outputInfo;
-
-      operation = defineCallOperation(node, target, result, retVal, targetRef,
-         arguments[0].kind == ObjectKind::VArgParam, checkShortCircle, indexedCallMode);
-
-      if (operation != BuildKey::CallOp) {
-         // if the method directly resolved and the target is not required to be dynamic, mark it as stacksafe
-         if (result.stackSafe && !functionMode)
-            resolution.stackSafeAttr |= 1;
-      }
-
-      if (EAttrs::testAndExclude(mode.attrs, EAttr::StackUnsafe))
-         resolution.stackSafeAttr = 0;
-
-      if (result.checkNillableArgs)
-         handleNillableArguments(node, arguments, result.nillableArgs);
-   }
-   else if (targetRef) {
-      handleUnsupportedMessageCall(node, resolution.message, targetRef,
-         targetRef == scope.moduleScope->buildins.superReference || result.withCustomDispatcher || target.mode == TargetMode::Weak,
-         EAttrs::test(mode.attrs, EAttr::StrongResolved));
-
-      // treat it as a weak reference
-      targetRef = 0;
-   }
-
-   if (target.typeInfo.nillable) {
-      // warn if the target is nullable
-      handleNillableMessageCall(node, resolution.message, target);
-   }
-
-   if (target.kind == ObjectKind::SuperLocal) {
-      if (found) {
-         // parent methods are always sealed
-         operation = BuildKey::DirectCallOp;
-      }
-      else scope.raiseError(errInvalidOperation, node);
-   }
-
-   if (operation != BuildKey::None) {
-      bool targetOverridden = (target != arguments[0]);
-      // COMPILER MAGIC : if inline operation is available and can be applied
-      if (result.inlineExprRef && operation == BuildKey::DirectCallOp && compiler->_optMode) {
-         return compileInlineOperation(result.inlineExprRef, arguments, result.outputInfo.typeRef);
-      }
-
-      compileCallOperation(node, target, found, operation, targetRef,
-         resolution, result.stackSafe, arguments,
-         indexedCallMode, targetOverridden, mode);
-   }
-
-   scope.reserveArgs(arguments.count_pos());
-
-   return retVal;
+void Compiler::Expression :: calculateMessage(ObjectInfo lenLocal, mssg_t message)
+{
+   writer->appendNode(BuildKey::LoadingIndex, lenLocal.argument);
+   writer->appendNode(BuildKey::DefineMessage, message);
 }
 
 ObjectInfo Compiler::Expression :: compileIsOperation(SyntaxNode node)
@@ -17883,12 +17703,10 @@ ObjectInfo Compiler::Expression :: compileWeakOperation(SyntaxNode node, ref_t* 
       else arguments[i - 1] = arguments[i];
    }
 
-   MessagingScope callScope = {};
-   loadMessagingScope(loperand, false, callScope);
-   callScope.ignoreExtensions = true;
-   callScope.context = { message, (!weakSignature && argLen > 1) ? scope.module->mapSignature(arguments, argLen - 1, false) : 0 };
+   MessageCallOp callOp(this, node, loperand, false, false);
+   callOp.initOp(message, EAttr::NoExtension, (!weakSignature && argLen > 1) ? scope.module->mapSignature(arguments, argLen - 1, false) : 0);
 
-   auto byRefResolution = MessagingLogic::resolveByRefHandler(*this, *scope.moduleScope, callScope, expectedType);
+   auto byRefResolution = callOp.resolveByRefHandler(expectedType);
    if (byRefResolution.resolved && checkValidity(loperand, byRefResolution, false)) {
       ObjectInfo tempRetVal = declareTempLocal(expectedType.typeRef, false);
 
@@ -17897,13 +17715,11 @@ ObjectInfo Compiler::Expression :: compileWeakOperation(SyntaxNode node, ref_t* 
       if (tempRetVal.kind == ObjectKind::TempLocalAddress)
          writer->appendNode(BuildKey::ByRefOpMark, tempRetVal.argument);
 
-      compileMessageCall(node, loperand, callScope.context, byRefResolution,
-         messageArguments, EAttr::None);
+      callOp.compile(byRefResolution, messageArguments, EAttr::None);
 
       retVal = tempRetVal;
    }
-   else retVal = compileMessageCall(node, loperand, callScope.context, { callScope.context.weakMessage },
-      messageArguments, EAttr::NoExtension | EAttr::CheckShortCircle);
+   else retVal = callOp.compile({ callOp.getOpMessageId() }, messageArguments, EAttr::NoExtension | EAttr::CheckShortCircle);
 
    return retVal;
 }
@@ -18220,17 +18036,17 @@ ObjectInfo Compiler::Expression :: compileBranchingOperation(SyntaxNode node, Ob
       else retVal = compileBranchingOperands(rnode, r2node, retValExpected, withoutDebugInfo);
    }
    else {
-      MessageCallContext context = {};
+      MessageCallOp callOp(this, node, loperand, false, false);
 
       if (rnode != SyntaxKey::ClosureBlock && r2node != SyntaxKey::None) {
-         context.weakMessage = scope.moduleScope->buildins.iif_message;
+         callOp.initOp(scope.moduleScope->buildins.iif_message, EAttr::None);
 
          roperand = compile(rnode, 0, EAttr::Parameter);
          roperand2 = compile(r2node, 0, EAttr::Parameter);
       }
       else {
-         context.weakMessage = compiler->resolveOperatorMessage(scope.moduleScope, operatorId);
-         assert(context.weakMessage != 0);
+         callOp.initOp(compiler->resolveOperatorMessage(scope.moduleScope, operatorId), EAttr::None);
+         assert(callOp.getOpMessageId());
 
          // HOTFIX : to deal with conflicting unboxing captured locals
          scope.trackingClosureLocals = true;
@@ -18266,9 +18082,9 @@ ObjectInfo Compiler::Expression :: compileBranchingOperation(SyntaxNode node, Ob
          messageArguments.add(roperand2);
       }
 
-      context.implicitSignatureRef = scope.module->mapSignature(arguments, argLen, false);
+      callOp.setImplicitSignature(scope.module->mapSignature(arguments, argLen, false));
 
-      retVal = compileMessageCall(node, loperand, context, context.weakMessage, messageArguments, EAttr::NoExtension);
+      retVal = callOp.compile(callOp.getOpMessageId(), messageArguments, EAttr::NoExtension);
    }
 
    return retVal;
@@ -18385,7 +18201,7 @@ ObjectInfo Compiler::Expression::compileMessageOperationR(ObjectInfo target, Syn
       {
          ArgumentListType argListType = ArgumentListType::Normal;
          compileMessageArguments(messageNode, arguments, 0, EAttr::NoPrimitives, argListType, 0);
-         if (arguments.count() == 1) {
+         if (arguments.count() == 1 && argListType != ArgumentListType::SpreadingArgList) {
             ref_t targetRef = compiler->resolveStrongType(scope, target.typeInfo);
 
             if (argListType == ArgumentListType::VariadicArgList) {
@@ -18928,7 +18744,28 @@ void Compiler::Expression::showContextInfo(mssg_t message, ref_t targetRef, int 
    }
 }
 
-void Compiler::Expression::writeMessageArguments(ObjectInfo& target,
+inline static bool isArgUnboxingRequired(ArgumentListType argType)
+{
+   return argType == ArgumentListType::VariadicArgListWithTypecasting 
+      || argType == ArgumentListType::VariadicArgList
+      || argType == ArgumentListType::SpreadingArgList;
+}
+
+inline static BuildKey defineLenOp(ArgumentListType argType)
+{
+   switch (argType) {
+      case ArgumentListType::VariadicArgList:
+      case ArgumentListType::VariadicArgListWithTypecasting:
+         return BuildKey::VArgSOp;
+      case ArgumentListType::SpreadingArgList:
+         return BuildKey::ObjArraySOp;
+      case ArgumentListType::Normal:
+      default:
+         return BuildKey::None;
+   }
+}
+
+void Compiler::Expression :: writeMessageArguments(ObjectInfo& target,
    mssg_t message, ArgumentsInfo& arguments, ObjectInfo& lenLocal, int& stackSafeAttr,
    bool targetOverridden, bool found, ArgumentListType argType, bool stackSafe)
 {
@@ -18940,7 +18777,7 @@ void Compiler::Expression::writeMessageArguments(ObjectInfo& target,
       stackSafeAttr = 0;
 
    pos_t counter = arguments.count_pos();
-   if (argType == ArgumentListType::VariadicArgListWithTypecasting || argType == ArgumentListType::VariadicArgList) {
+   if (isArgUnboxingRequired(argType)) {
       counter--;
 
       lenLocal = declareTempLocal(scope.moduleScope->buildins.intReference, false);
@@ -18948,11 +18785,17 @@ void Compiler::Expression::writeMessageArguments(ObjectInfo& target,
       // get length
       writeObjectInfo(arguments[counter]);
       writer->appendNode(BuildKey::SavingInStack);
-      writer->newNode(BuildKey::VArgSOp, lenLocal.argument);
+      writer->newNode(defineLenOp(argType), lenLocal.argument);
       writer->appendNode(BuildKey::OperatorId, LEN_OPERATOR_ID);
       writer->closeNode();
 
-      if (argType == ArgumentListType::VariadicArgListWithTypecasting && arguments[counter].typeInfo.elementRef != scope.moduleScope->buildins.superReference) {
+      if (argType == ArgumentListType::SpreadingArgList) {
+         writer->appendNode(BuildKey::LoadingIndex, lenLocal.argument);
+         writer->newNode(BuildKey::SpreadArgument, arguments[counter].argument);
+         writer->appendNode(BuildKey::Value, counter);
+         writer->closeNode();
+      }
+      else if (argType == ArgumentListType::VariadicArgListWithTypecasting && arguments[counter].typeInfo.elementRef != scope.moduleScope->buildins.superReference) {
          // if we need to typecast the each item of the variadic argument list
          ObjectInfo tempLocal = declareTempLocal(scope.moduleScope->buildins.intReference, false);
          mssg_t typecastMssg = mapTypecasting(scope.module, arguments[counter].typeInfo.elementRef);
@@ -19696,6 +19539,316 @@ ObjectInfo Compiler::MetaExpression :: generateNestedConstant(SyntaxNode node, b
       invalid |= !field_it.eof();
 
       return invalid ? ObjectInfo{} : interpreter->createConstCollection(reference, parentInfo.typeRef, args, true);
+   }
+}
+
+// --- Compiler::MessageCallOp ---
+
+Compiler::MessageCallOp :: MessageCallOp(Expression* expr, SyntaxNode node, ObjectInfo target, bool ignoreVariadics, bool asyncOp)
+   : expr(expr), target(target), callScope({}), asyncOp(asyncOp), moduleScope(expr->scope.moduleScope), node(node)
+{
+   callScope.targetRef = expr->compiler->resolveStrongType(expr->scope, target.typeInfo);
+   callScope.weakOp = target.mode == TargetMode::Weak;
+   callScope.isSelfCall = isSelfCall(target);
+   callScope.isSuperCall = target.kind == ObjectKind::SuperLocal;
+   callScope.isClassClassOperation = isClassClassOperation(expr->scope, target);
+   callScope.ignoreVariadics = ignoreVariadics;
+   callScope.context.templateArgs;
+}
+
+bool Compiler::MessageCallOp :: isFunctionCall(pos_t argCount)
+{
+   if (!isFunctionMessage())
+      return false;
+
+   ref_t actionRef = moduleScope->module->mapAction(INVOKE_MESSAGE, 0, false);
+   mssg_t expected = encodeMessage(actionRef, argCount, FUNCTION_MESSAGE);
+
+   return callScope.context.weakMessage == expected;
+}
+
+void Compiler::MessageCallOp :: initOp(mssg_t message, EAttr attrs)
+{
+   callScope.ignoreExtensions = EAttrs::test(attrs, EAttr::NoExtension);
+   callScope.context.weakMessage = message;
+}
+
+void Compiler::MessageCallOp :: initOp(mssg_t message, EAttr attrs, ref_t implicitSignatureRef)
+{
+   callScope.ignoreExtensions = EAttrs::test(attrs, EAttr::NoExtension);
+   callScope.context.weakMessage = message;
+   callScope.context.implicitSignatureRef = implicitSignatureRef;
+}
+
+void Compiler::MessageCallOp :: overrideOp(mssg_t message, ObjectInfo newTarget)
+{
+   callScope.context.weakMessage = message;
+   overrideTarget(newTarget);
+}
+
+void Compiler::MessageCallOp :: overrideOp(mssg_t message)
+{
+   callScope.context.weakMessage = message;
+}
+
+void Compiler::MessageCallOp :: overrideTarget(ObjectInfo newTarget)
+{
+   target = newTarget;
+   callScope.targetRef = expr->compiler->resolveStrongType(expr->scope, target.typeInfo);
+}
+
+void Compiler::MessageCallOp :: initTemplateArgs(SyntaxNode& argNode)
+{
+   callScope.context.templateArgCount = 0;
+   while (argNode == SyntaxKey::TemplateArg) {
+      templateArgs[callScope.context.templateArgCount++] = expr->compiler->resolveStrongTypeAttribute(expr->scope, argNode, TAttr::None).typeRef;
+
+      argNode = argNode.nextNode();
+   }
+
+   callScope.context.templateArgs = templateArgs;
+}
+
+mssg_t Compiler::MessageCallOp :: resolveMessageAtCompileTime(ref_t& expectedSignRef, int& resolvedNillableArgs, EAttr& paramMode)
+{
+   if (callScope.weakOp)
+      return 0;
+
+   if (callScope.context.templateArgCount > 0) {
+      // try to resolve the extension expected signature
+      expr->resolvedExtensionTemplate(target, callScope.context);
+      if (callScope.context.implicitSignatureRef)
+         expectedSignRef = getArgumentSignature(moduleScope->module, callScope.context.implicitSignatureRef);
+   }
+
+   mssg_t resolvedMessage = expr->compiler->_logic->resolveSingleDispatch(*moduleScope,
+      callScope.targetRef, callScope.context.weakMessage, callScope.isSelfCall, resolvedNillableArgs);
+
+   if (isFunctionMessage() && asyncOp && resolvedMessage) {
+      // check if the async function exists
+      mssg_t asyncMessage = expr->compiler->overwriteAsAsyncFunction(expr->scope, resolvedMessage);
+
+      CheckMethodResult dummy = {};
+      if (MessagingLogic::checkMethod(*moduleScope, callScope.targetRef, asyncMessage, dummy)) {
+         callScope.context.weakMessage = asyncMessage;
+         resolvedMessage = asyncMessage;
+      }
+   }
+
+   if (!resolvedMessage && !callScope.ignoreVariadics) {
+      ref_t variadicMssg = MessagingLogic::resolveVariadicMessage(*moduleScope, callScope.context.weakMessage);
+
+      resolvedMessage = expr->compiler->_logic->resolveSingleDispatch(*moduleScope,
+         callScope.targetRef, variadicMssg, callScope.isSelfCall, resolvedNillableArgs);
+      if (resolvedMessage) {
+         callScope.context.weakMessage = variadicMssg;
+         paramMode = paramMode | EAttr::WithVariadicArg;
+      }
+   }
+   else paramMode = paramMode | EAttr::AllowGenericSignature;
+
+   if (resolvedMessage)
+      moduleScope->module->resolveAction(getAction(resolvedMessage), expectedSignRef);
+
+   return resolvedMessage;
+}
+
+MessageResolution Compiler::MessageCallOp :: resolveByRefHandler(TypeInfo expectedType)
+{
+   return MessagingLogic::resolveByRefHandler(*expr, *moduleScope, callScope, expectedType);
+}
+
+ObjectInfo Compiler::MessageCallOp :: compile(MessageResolution resolution, ArgumentsInfo& arguments, ExpressionAttributes mode)
+{
+   bool checkShortCircle = EAttrs::testAndExclude(mode.attrs, EAttr::CheckShortCircle);
+   bool allowPrivateCall = EAttrs::testAndExclude(mode.attrs, EAttr::AllowPrivateCall);
+   bool indexedCallMode = false;
+
+   ObjectInfo retVal(ObjectKind::Object);
+
+   if (!resolution.resolved) {
+      resolution = MessagingLogic::resolveMessageAtCompileTime(*expr, *moduleScope, callScope, false);
+   }
+   if (resolution.extensionRef) {
+      // if extension was found - make it a operation target
+      overrideTarget({ ObjectKind::ConstantRole, { resolution.extensionRef }, resolution.extensionRef });
+   }
+   bool functionMode = test(resolution.message, FUNCTION_MESSAGE);
+   if (functionMode) {
+      resolution.stackSafeAttr >>= 1;
+   }
+   else resolution.stackSafeAttr &= 0xFFFFFFFE; // exclude the stack safe target attribute, it should be set by compileMessage
+
+   CheckMethodResult result = {};
+   bool found = expr->resolveAndValidate(target, callScope.targetRef, resolution.message, result,
+      target.mode == TargetMode::Weak, allowPrivateCall);
+   if (found) {
+      resolution.message = result.message;
+   }
+   else if (target.kind == ObjectKind::SelfLocal && target.mode == TargetMode::None) {
+      MethodScope* methodScope = Scope::getScope<MethodScope>(expr->scope, Scope::ScopeLevel::Method);
+      if (methodScope && methodScope->message == resolution.message) {
+         // HOTFIX : if the target is selflocal -> mark as a weak operation
+         target.mode = TargetMode::Weak;
+         callScope.weakOp = true;
+      }
+   }
+
+   if (callScope.targetRef == moduleScope->buildins.superReference || result.withCustomDispatcher)
+      callScope.weakOp = true;
+
+   BuildKey operation = BuildKey::CallOp;
+   if (found) {
+      if (result.throwOp)
+         retVal.mode = TargetMode::ThrowOp;
+
+      retVal.typeInfo = result.outputInfo;
+
+      operation = defineCallOperation(result, retVal,
+         arguments[0].kind == ObjectKind::VArgParam, checkShortCircle, indexedCallMode);
+
+      if (operation != BuildKey::CallOp) {
+         // if the method directly resolved and the target is not required to be dynamic, mark it as stacksafe
+         if (result.stackSafe && !functionMode)
+            resolution.stackSafeAttr |= 1;
+      }
+
+      if (EAttrs::testAndExclude(mode.attrs, EAttr::StackUnsafe))
+         resolution.stackSafeAttr = 0;
+
+      if (result.checkNillableArgs)
+         expr->handleNillableArguments(node, arguments, result.nillableArgs);
+   }
+   else if (callScope.targetRef) {
+      expr->handleUnsupportedMessageCall(node, resolution.message, callScope.targetRef,
+         callScope.weakOp, EAttrs::test(mode.attrs, EAttr::StrongResolved));
+
+      // treat it as a weak reference
+      callScope.targetRef = 0;
+      callScope.weakOp = true;
+   }
+
+   if (target.typeInfo.nillable) {
+      // warn if the target is nullable
+      expr->handleNillableMessageCall(node, resolution.message, target);
+   }
+
+   if (target.kind == ObjectKind::SuperLocal) {
+      if (found) {
+         // parent methods are always sealed
+         operation = BuildKey::DirectCallOp;
+      }
+      else expr->scope.raiseError(errInvalidOperation, node);
+   }
+   if (operation != BuildKey::None) {
+      bool targetOverridden = (target != arguments[0]);
+      // COMPILER MAGIC : if inline operation is available and can be applied
+      if (result.inlineExprRef && operation == BuildKey::DirectCallOp && expr->compiler->_optMode) {
+         return expr->compileInlineOperation(result.inlineExprRef, arguments, result.outputInfo.typeRef);
+      }
+
+      compileCall(found, operation, resolution, result.stackSafe, arguments,
+         indexedCallMode, targetOverridden, mode);
+   }
+
+   expr->scope.reserveArgs(arguments.count_pos());
+
+   return retVal;
+}
+
+BuildKey Compiler::MessageCallOp :: defineCallOperation(CheckMethodResult& result, ObjectInfo& retVal,
+   bool withVArgParam, bool checkShortCircle, bool& indexedCallMode)
+{
+   BuildKey operation = BuildKey::CallOp;
+
+   switch ((MethodHint)result.kind) {
+      case MethodHint::Sealed:
+         if (result.constRef && expr->compiler->_optMode) {
+            NamespaceScope* nsScope = Scope::getScope<NamespaceScope>(expr->scope, Scope::ScopeLevel::Namespace);
+
+            retVal = nsScope->defineObjectInfo(result.constRef, EAttr::None, true);
+
+            operation = BuildKey::None;
+         }
+         else operation = BuildKey::DirectCallOp;
+         // HOTFIX : do not box the variadic argument target for the direct operation
+         if (withVArgParam)
+            result.stackSafe = true;
+
+         if (checkShortCircle && expr->validateShortCircle(result.message, target)) {
+            bool functionMode = test(result.message, FUNCTION_MESSAGE);
+            if (expr->compiler->_verbose) {
+               expr->showContextInfo(result.message, callScope.targetRef, infoMessageInfo);
+            }
+
+            if (target.kind == ObjectKind::ConstructorSelf) {
+               expr->scope.raiseError(errRedirectToItself, node);
+            }
+            else expr->scope.raiseWarning(WARNING_LEVEL_1, wrnCallingItself, functionMode ? findFunctionNode(node) : findMessageNode(node));
+         }
+
+         break;
+      case MethodHint::Fixed:
+         operation = BuildKey::SemiDirectCallOp;
+         break;
+      case MethodHint::ByIndex:
+         if (expr->compiler->_logic->isSealedClass(*moduleScope, callScope.targetRef)) {
+            operation = BuildKey::DirectCallOp;
+            // HOTFIX : resolve the origin of the static method
+            if (test(result.message, STATIC_MESSAGE)) {
+               callScope.targetRef = expr->compiler->_logic->resolveStaticMethodOrigin(*moduleScope, callScope.targetRef, result.message);
+
+               assert(callScope.targetRef != 0);
+            }
+         }
+         else operation = BuildKey::SemiDirectCallOp;
+
+         indexedCallMode = true;
+         break;
+      default:
+         break;
+   }
+
+   return operation;
+}
+
+inline static ArgumentListType defineArgListType(ExpressionAttributes& mode)
+{
+   if (EAttrs::testAndExclude(mode.attrs, EAttr::WithSpreadArg))
+      return ArgumentListType::SpreadingArgList;
+
+   bool vargCastingRequired = EAttrs::testAndExclude(mode.attrs, EAttr::WithVariadicArgCast);
+   bool argUnboxingRequired = vargCastingRequired || EAttrs::testAndExclude(mode.attrs, EAttr::WithVariadicArg);
+
+   return vargCastingRequired ?
+      ArgumentListType::VariadicArgListWithTypecasting
+      : (argUnboxingRequired ? ArgumentListType::VariadicArgList : ArgumentListType::Normal);
+}
+
+void Compiler::MessageCallOp :: compileCall(bool found, BuildKey operation, MessageResolution& resolution, int stackSafe, ArgumentsInfo& arguments,
+   bool indexedCallMode, bool targetOverridden, ExpressionAttributes mode)
+{
+   ObjectInfo lenLocal = {};
+   ArgumentListType argListType = defineArgListType(mode);
+
+   expr->writeMessageArguments(target, resolution.message, arguments, lenLocal,
+      resolution.stackSafeAttr, targetOverridden, found, argListType, stackSafe);
+
+   mssg_t opArg = resolution.message;
+   if (argListType == ArgumentListType::SpreadingArgList && callScope.weakOp) {
+      // NOTE : for the weak call in spread mode, the index contains the expected message;
+      //        cannot be used with a property call 
+      opArg = 0;
+
+      expr->calculateMessage(lenLocal, resolution.message);
+   }
+
+   expr->compileCallOperation(node, target, callScope.targetRef,
+      operation, opArg, indexedCallMode,
+      targetOverridden);
+
+   if (isArgUnboxingRequired(argListType)) {
+      expr->freeVArgList(lenLocal);
    }
 }
 

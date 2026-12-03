@@ -61,6 +61,7 @@ Content
 + [Program Initialization](#Initialization)
 + [Object Implicit initialization](#Implicit-initialization)
 + [Unsafe pointer to the local variable](#Unsafe-pointer-to-the-local-variable)
++ [Spread operator](#Spread-operator)
 
 ## ----------------------------------------------------------------------------
 ## A class method invoke closure
@@ -1619,4 +1620,30 @@ using an implicit initialization expression:
     {
        int n := 3;   
        UnsafePointer<int> pn := &n;
+    }
+
+## ----------------------------------------------------------------------------
+##  Spread operator
+## ----------------------------------------------------------------------------
+
+The spread operator "..." can be used with a tuple or a strong-typed array:
+
+    import extensions;
+    
+    singleton Helper
+    {
+       testMe(int arg1, int arg2)
+          = arg1 + arg2;
+          
+       testMe(int arg1, int arg2, int arg3)
+          = arg1 + arg2 + arg3;
+    }
+    
+    public Program()
+    {
+       object[] list := $[1, 2, 3];
+       
+       Console.printLine("The result is ", Helper.testMe(...list));
+       
+       Console.printLine("The result is ", Helper.testMe(...(1, 2)));
     }

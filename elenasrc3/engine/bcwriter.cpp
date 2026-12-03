@@ -150,7 +150,10 @@ static inline void sendOp(CommandTape& tape, BuildNode& node, TapeScope& tapeSco
       }
    }
 
-   tape.write(ByteCode::MovM, node.arg.reference);
+   // NOTE : if arg is empty, the index already contains the message
+   if (node.arg.reference)
+      tape.write(ByteCode::MovM, node.arg.reference);
+
    tape.write(ByteCode::CallVI, vmtIndex);
 }
 
@@ -2149,8 +2152,9 @@ static inline void incIndex(CommandTape& tape, BuildNode& node, TapeScope&)
    tape.write(ByteCode::AddN, node.arg.value);
 }
 
-static inline void unboxingMessage(CommandTape& tape, BuildNode& node, TapeScope&)
+static inline void unboxingOp(CommandTape& tape, BuildNode& node, TapeScope&)
 {
+   bool unboxMode = node.key == BuildKey::UnboxMessage;
    int index = node.findChild(BuildKey::Value).arg.value;
 
    // add    n:index
@@ -2159,7 +2163,11 @@ static inline void unboxingMessage(CommandTape& tape, BuildNode& node, TapeScope
    // sub    n:(index + 1)
    // alloc  i:1
    // store  sp:0
-
+   // #if op == UnboxingMessage
+   // set    fp:arg
+   // #else op == SpreadArgument
+   // peek   fp:arg
+   // #endif
    // swap   sp:0
    // dtrans
    // swap   sp:0
@@ -2171,10 +2179,13 @@ static inline void unboxingMessage(CommandTape& tape, BuildNode& node, TapeScope
    tape.write(ByteCode::AddN, index);
    tape.write(ByteCode::DAlloc);
    tape.write(ByteCode::SetSP, index);
-   tape.write(ByteCode::SubN, 1 + index);
+   tape.write(ByteCode::SubN, (unboxMode ? 1 : 0) + index);
    tape.write(ByteCode::AllocI, 1);
    tape.write(ByteCode::StoreSI, 0);
-   tape.write(ByteCode::SetFP, node.arg.value);
+   if (unboxMode) {
+      tape.write(ByteCode::SetFP, node.arg.value);
+   }
+   else tape.write(ByteCode::PeekFI, node.arg.value);
    tape.write(ByteCode::SwapSI);
    tape.write(ByteCode::DTrans);
    tape.write(ByteCode::SwapSI);
@@ -2184,6 +2195,26 @@ static inline void unboxingMessage(CommandTape& tape, BuildNode& node, TapeScope
    tape.write(ByteCode::FreeI, 1);
    tape.write(ByteCode::XRefreshSI, 0);
    tape.write(ByteCode::XRefreshSI, 1);
+}
+
+static inline void define_message(CommandTape& tape, BuildNode& node, TapeScope&)
+{
+   // skip the last argument
+   pos_t argCount = getArgCount(node.arg.reference) - 1;
+   mssg_t message = (node.arg.reference & ~ARG_MASK) + argCount;
+
+   // cmp n:(ARG_COUNT - argCount)
+   // jlt labSkip
+   // mov n:VARIADIC_MESSAGE
+   // labSkip:
+   // add m:message
+
+   tape.newLabel();     // declare labSkip
+   tape.write(ByteCode::CmpN, ARG_COUNT - argCount);
+   tape.write(ByteCode::Jlt, PseudoArg::CurrentLabel);
+   tape.write(ByteCode::MovN, VARIADIC_MESSAGE);
+   tape.setLabel();
+   tape.write(ByteCode::AddM, message);
 }
 
 static inline void unboxingAndCallMessage(CommandTape& tape, BuildNode& node, TapeScope&)
@@ -2330,7 +2361,6 @@ static inline void freeStack(CommandTape& tape, BuildNode&/* node*/, TapeScope&)
 {
    tape.write(ByteCode::DFree);
 }
-
 
 static inline void load_ext_arg(CommandTape& tape, BuildNode& node, TapeScope&)
 {
@@ -2503,7 +2533,7 @@ ByteCodeWriter::Saver commands[] =
    realOp, realCondOp, addVirtualBreakpoint, conversionOp, semiDirectResend, nilCondOp, assignToStack, assignImmediateAccField,
 
    genericDispatchOp, bynaryArraySOp, binaryArrayOp, shortArrayOp, breakOp, constant, objArrayOp, intArrayOp,
-   intArraySOp, objArraySOp, copyingLocalArr, extMssgLiteral, loadingBynaryLen, unboxingMessage, loadingSubject, peekArgument,
+   intArraySOp, objArraySOp, copyingLocalArr, extMssgLiteral, loadingBynaryLen, unboxingOp, loadingSubject, peekArgument,
 
    terminatorReference, copyingItem, savingLongIndex, longIntCondOp, constantArray, staticAssigning, savingLInStack, uintCondOp,
    uintOp, mssgNameLiteral, vargSOp, loadArgCount, incIndex, freeStack, fillOp, strongResendOp,
@@ -2517,7 +2547,7 @@ ByteCodeWriter::Saver commands[] =
    procedure_ref, loadingAccToLongIndex, externalvar_ref, byteOpWithConst, propNameLiteral, longIntOp, set_message, redirect_procedure,
    mark_collectable, mark_noncollectable, savingLongIndexToAcc, ref_condop, is_condop, ext_var_call_op, float_op, float_cond_op,
 
-   float_literal, load_address_to_index,
+   float_literal, load_address_to_index, define_message, unboxingOp,
 };
 
 static inline bool duplicateBreakpoints(BuildNode lastNode)

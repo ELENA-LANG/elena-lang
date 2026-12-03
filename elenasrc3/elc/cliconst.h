@@ -13,7 +13,7 @@
 
 namespace elena_lang
 {
-   #define ELC_REVISION_NUMBER               0x0047
+   #define ELC_REVISION_NUMBER               0x0048
 
    constexpr auto WARNING_RET_CODE           =  2;
 

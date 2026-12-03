@@ -504,6 +504,11 @@ void MethodScenarioTest :: runTest(bool withProtectedConstructor, bool withAttri
 
       env.setUpTemplateMockup(byRefTemplateRef, intNumberRef, intByRefRef);
    }
+   if (objArrayTemplateRef != INVALID_REF) {
+      moduleScope->buildins.arrayTemplateReference = objArrayTemplateRef;
+
+      env.setUpTemplateMockup(objArrayTemplateRef, 1, genericArrayRef);
+   }
 
    moduleScope->buildins.constructor_message =
       encodeMessage(moduleScope->module->mapAction(CONSTRUCTOR_MESSAGE, 0, false),

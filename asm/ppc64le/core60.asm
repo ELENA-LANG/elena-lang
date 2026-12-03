@@ -2299,6 +2299,15 @@ inline %0BDh
 
 end 
 
+// ; addm
+inline %0BEh
+
+  lis     r16, __arg32hi_1
+  addi    r16, r16, __arg32lo_1
+  add     r14, r14, r16
+
+end
+
 // ; cmpr
 inline %0C0h
 

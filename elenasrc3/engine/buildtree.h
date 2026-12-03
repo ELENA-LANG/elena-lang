@@ -197,8 +197,10 @@ namespace elena_lang
       FloatCondOp          = 0x009F,
       FloatLiteral         = 0x00A0,
       LoadAddressToIndex   = 0x00A1,
+      DefineMessage        = 0x00A2,
+      SpreadArgument       = 0x00A3,
 
-      MaxOperationalKey    = 0x00A1,
+      MaxOperationalKey    = 0x00A3,
       
       MetaPropOp           = 0x00A8,
 
@@ -507,6 +509,10 @@ namespace elena_lang
          map.add("float_op", BuildKey::FloatOp);
          map.add("float_cond_op", BuildKey::FloatCondOp);
          map.add("load_address_to_index", BuildKey::LoadAddressToIndex);
+         map.add("define_message", BuildKey::DefineMessage);
+         map.add("spread_arg", BuildKey::SpreadArgument);
+         map.add("objarray_sop", BuildKey::ObjArraySOp);
+         map.add("const_array_ref", BuildKey::ConstArrayReference);
       }
    };
 

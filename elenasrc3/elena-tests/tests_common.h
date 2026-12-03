@@ -305,11 +305,13 @@ namespace elena_lang
 
       ref_t      argArrayTemplateRef;
       ref_t      byRefTemplateRef;
+      ref_t      objArrayTemplateRef;
 
       ref_t      genericVargRef;
       ref_t      targetVargRef;
       ref_t      intNumberRef;
       ref_t      intByRefRef;
+      ref_t      genericArrayRef;
       ref_t      boolTypeRef;
       ref_t      trueRef;
       ref_t      falseRef;
@@ -330,10 +332,12 @@ namespace elena_lang
 
          argArrayTemplateRef = INVALID_REF;
          byRefTemplateRef = INVALID_REF;
+         objArrayTemplateRef = INVALID_REF;
 
          genericVargRef = targetVargRef = intNumberRef = 0;
          intByRefRef = 0;
          boolTypeRef = trueRef = falseRef = 0;
+         genericArrayRef = 0;
       }
    };
 

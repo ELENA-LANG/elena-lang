@@ -9,19 +9,14 @@ In development:
   --------------------------------------
   * backlog
   ======================================   
-  - switch to 7.3.x
+  - fix : auto collection := $["Hello", "World"];
   - field getter -> direct for sealed method (MSG.Code)
-  - why warning - internal struct GLStencilOpPTR         : extern_winapi_func(int func);
   - support uint64
   - fix Linux mta_test
   - support func == default, where func is __winapi_fn_ptr / handle / pointer / int 
-  - f4 on the same line, keep the debugger on the same line, in reality it should go further
-  - regex : "console;file=output" raises empty stack error
   - an option to print information about the api version
-  - support float (4 byte)
   - if(!context.empty() && context.peek() == self) - why error if context.empty() returns true
   - correctly implement (context.Start, index) (see RegEx)
-  - retoverload MatchResult RegEx.match(string s) - failes to be called in the message call - printMatchResult(regEx.match("a"));
   - ReadOnlyList<T> -> returning ConstArray<T>
   - int |= intconst doesn't work??
   - bool ||=
@@ -30,40 +25,22 @@ In development:
   - prj file - $namespace variable?
   - post about foreach
   - fix : why stream operation Stream.read[4] generates an error for Linux
-  - review : Stream, MemoryStream, NetworkStream
   - switch with class types
   - implement *_length := len - as native operation
   - comparing with enum type - try to use directly
   - Warn if the implicit conversion is used
 
   - xml : xmlwriter
-  - refactore - Compiler :: declareVMTMessage - the function is too long
-  - auto loading only used namespaces (instead of all)
   - optimization (xmlreader - currentOffset := offs; - make sure new object is not created) 
   - auto s := "Привет"; Console.printLine(s[1]); // <-- an exception is expected   
   - Static decorator (mixin inheritance)
-  - httpget for linux i386 / amd64
   - Array<T> must support Enumerable interface as well
-  - modify Ackermann to support switch expression
-  - elt - new library - name of class
-  - elt - new class
   - two build mode - full build / build only if the source is outaged
-  - functional test: ^.*abc$ -> abc
-                     .*abc -> abc
-                     abc -> __abc__ (with range)
-                     [abc] -> fad->true, f -> false
-                     [a-d]
-                     a|b
-                     ac|bc -> acabc
-                     a ->  dax
-                     a+ -> acaabc xxx
-                     [^abc]
   --------------------------------------
   * ide
   -------------------------------------- 
-  - smart spaces
-  - active inserting / cutting - decrease the IDE speed significantly
   - ctrl+s - save all
+  - f4 on the same line, keep the debugger on the same line, in reality it should go further
   ====================================== 
   * doc
   ====================================== 
@@ -78,8 +55,26 @@ In development:
   * opengl : #735
   ====================================== 
   - second stage
+  ---------------------------------------
+  * current : backlog
+  ====================================== 
+  - ltest - parameterised tests, with expected values
+  - functional test: ^.*abc$ -> abc
+                     .*abc -> abc
+                     abc -> __abc__ (with range)
+                     [abc] -> fad->true, f -> false
+                     [a-d]
+                     a|b
+                     ac|bc -> acabc
+                     a ->  dax
+                     a+ -> acaabc xxx
+                     [^abc]
+  - regex : "console;file=output" raises empty stack error
+  - smart spaces
+  - retoverload MatchResult RegEx.match(string s) - failes to be called in the message call - printMatchResult(regEx.match("a"));
+  ---------------------------------------
 
-  === Iteration 48 (lang features; compile in run-time; api refactoring) ===
+  === Iteration 48 (lang features; api refactoring; #880(compile in run-time)) ===
   * new version 7.0.3
   --------------------------------------
   --------------------------------------

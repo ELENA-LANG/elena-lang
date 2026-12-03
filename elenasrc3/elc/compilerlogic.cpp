@@ -826,8 +826,11 @@ constexpr ConvOp Conversions[OperationLength] =
    },
 };
 
-bool CompilerLogic :: isPrimitiveCompatible(ModuleScopeBase& scope, TypeInfo target, TypeInfo source)
+bool CompilerLogic :: isPrimitiveCompatible(ModuleScopeBase& scope, TypeInfo target, TypeInfo source, CompatibleMode mode)
 {
+   if (target.typeRef == V_OBJARRAY && checkCompatibleMode(mode, CompatibleMode::CheckElement))
+      return isArrayElementCompatible(scope, target, source);
+
    if (target == source)
       return true;
 
@@ -2188,6 +2191,26 @@ bool CompilerLogic :: isTemplateCompatible(ModuleScopeBase& scope, ref_t targetR
    return true;
 }
 
+bool CompilerLogic :: isArrayElementCompatible(ModuleScopeBase& scope, TypeInfo targetInfo, TypeInfo sourceInfo)
+{
+   ClassInfo info;
+   if (!defineClassInfo(scope, info, sourceInfo.typeRef))
+      return false;
+
+   if ((info.header.flags & elDebugMask) == elDebugArray) {
+      if (!targetInfo.elementRef)
+         return true;
+
+      if (info.fields.count() == 1) {
+         auto inner = *info.fields.start();
+
+         return targetInfo.elementRef == inner.typeInfo.typeRef;
+      }
+   }
+
+   return false;
+}
+
 bool CompilerLogic :: isCompatible(ModuleScopeBase& scope, TypeInfo targetInfo, TypeInfo sourceInfo, CompatibleMode mode)
 {
    if ((!targetInfo.typeRef || targetInfo.typeRef == scope.buildins.superReference) && !sourceInfo.isPrimitive())
@@ -2215,11 +2238,18 @@ bool CompilerLogic :: isCompatible(ModuleScopeBase& scope, TypeInfo targetInfo, 
          break;
       case V_FLAG:
          return isCompatible(scope, targetInfo, { scope.branchingInfo.typeRef }, mode);
+      case V_OBJARRAY:
+         if (checkCompatibleMode(mode, CompatibleMode::CheckElement) && !targetInfo.isPrimitive() 
+            && isArrayElementCompatible(scope, targetInfo, sourceInfo)) 
+         {
+            return true;
+         }
+         break;
       default:
          break;
    }
 
-   if (targetInfo.isPrimitive() && isPrimitiveCompatible(scope, targetInfo, sourceInfo))
+   if (targetInfo.isPrimitive() && isPrimitiveCompatible(scope, targetInfo, sourceInfo, mode))
       return true;
 
    while (sourceInfo.typeRef != 0) {

@@ -444,6 +444,7 @@ void ByteCodeViewer :: addCommandArguments(ByteCommand& command, IdentifierStrin
             addRArg(command.arg1, commandStr);
             break;
          case ByteCode::MovM:
+         case ByteCode::AddM:
          case ByteCode::TstM:
          case ByteCode::XRedirectM:
             commandStr.append(":");

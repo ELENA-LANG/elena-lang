@@ -1,5 +1,5 @@
 #!/bin/bash
-RELEASE=elena-7.0.2.ppc64le-linux
+RELEASE=elena-7.3.2.ppc64le-linux
 
 if [ "$(id -u)" -ne 0 ]
 then

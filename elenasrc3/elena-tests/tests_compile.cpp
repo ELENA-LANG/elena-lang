@@ -132,6 +132,8 @@ constexpr auto Build_AutoRangeSpreading_Scenario1 = "class_reference 3 ()saving_
 
 constexpr auto Build_InlineOpTest_Scenario1 = "tape (open_frame ()assigning 1 ()local_address -4 ()loadingacc_to_index ()local_address -12 ()saving_index_to_acc -12 (size 4 ())local_address -8 ()loadingacc_to_index ()local_address -16 ()saving_index_to_acc -16 (size 4 ())local_address -12 ()saving_stack ()local_address -16 ()saving_stack 1 ()intcondop 10 (operator_id 10 ()true_const 32 ()false_const 33 ())assigning 2 ()local 1 ()close_frame ()exit ())reserved 4 ()reserved_n 16 ())";
 
+constexpr auto Build_ArraySpread_Scenario1 = "tape (open_frame ()assigning 1 ()const_array_ref 10 ()assigning 2 ()local 2 ()saving_stack ()objarray_sop -4 (operator_id 6 ())loading_index -4 ()spread_arg 2 (value 1 ())class_reference 4 ()saving_stack ()loading_index -4 ()define_message 3586 ()argument ()call_op ()loading_index -4 ()free_varstack ()local 1 ()close_frame ()exit ())reserved 4 ()reserved_n 4 ())";
+
 #elif _M_X64
 
 constexpr auto Build_CallingIndexedethod_Scenario1 = "int_literal 2 (value 3 ())saving_stack 1 ()local 1 ()saving_stack ()argument ()semi_direct_call_op 5122 (type 4 ()index_table_mode ())";
@@ -151,6 +153,8 @@ constexpr auto Build_RetOverloadNillableRetExprTest_Scenario1 = "tape (open_fram
 constexpr auto Build_AutoRangeSpreading_Scenario1 = "class_reference 3 ()saving_stack ()argument ()direct_call_op 3265 (type 3 ())assigning 1 ()class_reference 3 ()saving_stack 2 ()local 1 ()saving_stack 1 ()class_reference 4 ()saving_stack ()argument ()direct_call_op 4099 (type 7 ())";
 
 constexpr auto Build_InlineOpTest_Scenario1 = "tape (open_frame ()assigning 1 ()local_address -8 ()loadingacc_to_index ()local_address -40 ()saving_index_to_acc -40 (size 4 ())local_address -24 ()loadingacc_to_index ()local_address -48 ()saving_index_to_acc -48 (size 4 ())local_address -40 ()saving_stack ()local_address -48 ()saving_stack 1 ()intcondop 10 (operator_id 10 ()true_const 32 ()false_const 33 ())assigning 2 ()local 1 ()close_frame ()exit ())reserved 4 ()reserved_n 48 ())";
+
+constexpr auto Build_ArraySpread_Scenario1 = "tape (open_frame ()assigning 1 ()const_array_ref 10 ()assigning 2 ()local 2 ()saving_stack ()objarray_sop -8 (operator_id 6 ())loading_index -8 ()spread_arg 2 (value 1 ())class_reference 4 ()saving_stack ()loading_index -8 ()define_message 3586 ()argument ()call_op ()loading_index -8 ()free_varstack ()local 1 ()close_frame ()exit ())reserved 4 ()reserved_n 16 ())";
 
 #endif
 
@@ -433,6 +437,28 @@ void AutoRangeSpreadingTest::SetUp()
 TEST_F(AutoRangeSpreadingTest, AutoRangeSpreading)
 {
    runBuildTest(true, false);
+}
+
+// --- ArraySpreadTest ---
+
+void ArraySpreadTest :: SetUp()
+{
+   objArrayTemplateRef = 0x100;
+
+   intNumberRef = 2;
+   genericArrayRef = 3;
+   targetRef = 5;
+
+   MethodScenarioTest::SetUp();
+
+   LoadDeclarationScenario(S_DefaultNamespace_2, S_IntNumber, S_ObjArray, ArraySpread_Scenario1);
+
+   BuildTreeSerializer::load(Build_ArraySpread_Scenario1, controlOutputNode);
+}
+
+TEST_F(ArraySpreadTest, ArraySpread)
+{
+   runTest();
 }
 
 // --- InlineOpTest ---

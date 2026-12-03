@@ -57,8 +57,6 @@ ELENA byte codes (or ecodes)
 
  Register operations:
  --------------------
-   andn n                   - index := index & n
-
    assign                   - acc[index] := sp[0]
 
    assigni i                - acc[i] := sp[0];
@@ -385,6 +383,8 @@ ELENA byte codes (or ecodes)
  Arithmeric operations:
  ----------------------
    addn n                   - index := index + n
+ 
+   addm m                   - index := message:m + index
  
    andn n                   - index := index & n
  

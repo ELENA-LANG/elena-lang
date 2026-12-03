@@ -52,7 +52,7 @@ CodeGenerator _codeGenerators[256] =
    loadFrameIndexOp, loadStackIndexOp, loadFrameDispOp, loadStackIndexOp, loadFrameDispOp, loadROp, loadFieldIndexOp, loadStackIndexOp,
 
    loadCallROp, loadVMTIndexOp, compileJump, compileJeq, compileJne, loadVMTIndexOp, loadMOp, compileJlt,
-   compileJge, compileJgr, compileJle, loadTLSOp, loadTLSOp, loadFrameDispOp, loadNop, loadNop,
+   compileJge, compileJgr, compileJle, loadTLSOp, loadTLSOp, loadFrameDispOp, loadMOp, loadNop,
 
    loadROp, loadFNOp, loadIOp, loadNOp, loadNOp, loadMOp, loadStackIndexOp, loadXCallNOp,
    loadFrameIndexOp, loadStackIndexOp, compileClose, loadStackIndexOp, loadStackIndexOp, loadXFrameIndexOp, loadROp, loadSysOp,
@@ -97,7 +97,7 @@ static inline addr_t resolveMDataOrStatVAddress(JITCompilerScope* scope, ref_t m
 }
 
 // preloaded bc commands
-constexpr size_t bcCommandNumber = 184;
+constexpr size_t bcCommandNumber = 185;
 constexpr ByteCode bcCommands[bcCommandNumber] =
 {
    ByteCode::MovEnv, ByteCode::SetR, ByteCode::SetDP, ByteCode::CloseN, ByteCode::AllocI,
@@ -136,7 +136,7 @@ constexpr ByteCode bcCommands[bcCommandNumber] =
    ByteCode::XQuit, ByteCode::ExtCloseN, ByteCode::XCmpSI, ByteCode::LoadSI, ByteCode::XFSave,
    ByteCode::XSaveN, ByteCode::XSaveDispN, ByteCode::XStoreFIR, ByteCode::LNeg, ByteCode::Parent,
    ByteCode::LLoadSI, ByteCode::PeekTLS, ByteCode::StoreTLS, ByteCode::DFree, ByteCode::XLAddDP,
-   ByteCode::LoadZ, ByteCode::WLoadZ, ByteCode::LFSave, ByteCode::XCallExtN,
+   ByteCode::LoadZ, ByteCode::WLoadZ, ByteCode::LFSave, ByteCode::XCallExtN, ByteCode::AddM,
 };
 
 static inline int getFPOffset(int argument, int argOffset)

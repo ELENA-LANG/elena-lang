@@ -21,6 +21,7 @@ namespace elena_lang
    {
       None = 0,
       IgnoreNils = 1,
+      CheckElement = 2,
    };
 
    struct CheckMethodResult
@@ -222,8 +223,9 @@ namespace elena_lang
          ExtensionTemplateMap& extensionTemplates, ModuleScopeBase* scope);
 
       static bool isCompatible(ModuleScopeBase& scope, TypeInfo targetInfo, TypeInfo sourceInfo, CompatibleMode mode);
+      static bool isArrayElementCompatible(ModuleScopeBase& scope, TypeInfo targetInfo, TypeInfo sourceInfo);
       static bool isPrimitiveExternalArg(ModuleScopeBase& scope, TypeInfo argTypeInfo);
-      static bool isPrimitiveCompatible(ModuleScopeBase& scope, TypeInfo target, TypeInfo source);
+      static bool isPrimitiveCompatible(ModuleScopeBase& scope, TypeInfo target, TypeInfo source, CompatibleMode mode);
       bool isTemplateCompatible(ModuleScopeBase& scope, ref_t targetRef, ref_t sourceRef, bool weakCompatible);
 
       mssg_t retrieveImplicitConstructor(ModuleScopeBase& scope, ref_t targetRef, ref_t signRef, 

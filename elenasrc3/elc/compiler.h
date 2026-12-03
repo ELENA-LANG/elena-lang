@@ -169,6 +169,14 @@ namespace elena_lang
       HiddenField
    };
 
+   enum class ArgumentListType : int
+   {
+      Normal = 0,
+      VariadicArgList = 1,
+      VariadicArgListWithTypecasting = 2,
+      SpreadingArgList = 3,
+   };
+
    struct ObjectInfo
    {
       ObjectKind kind;
@@ -1541,13 +1549,6 @@ namespace elena_lang
       {
          friend class Compiler;
 
-         enum class ArgumentListType : int
-         {
-            Normal = 0,
-            VariadicArgList = 1,
-            VariadicArgListWithTypecasting = 2,
-         };
-
          ExprScope            scope;
          BuildTreeWriter*     writer;
 
@@ -1566,18 +1567,12 @@ namespace elena_lang
          bool checkValidity(ObjectInfo target, CheckMethodResult& result, bool allowPrivateCall);
          bool checkValidity(ObjectInfo target, MessageResolution& resolution, bool allowPrivateCall);
 
-         bool checkDynamicSpeadOperationArg(SyntaxNode node, ObjectInfo source);
+         void resolveSpeadOperationArgAtCompiletime(SyntaxNode node, ObjectInfo source);
 
          void prepareConflictResolution();
 
          void unboxAutoRangeCollection(SyntaxNode& spreadNode, SyntaxNode& tupleNode, ObjectInfo source,
             ref_t actionRef, bool functionMode);
-
-         BuildKey defineCallOperation(SyntaxNode node, ObjectInfo target, CheckMethodResult& result, ObjectInfo& retVal, ref_t& targetRef,
-            bool withVArgParam, bool checkShortCircle, bool& indexedCallMode);
-
-         mssg_t resolveMessageAtCompileTime(ObjectInfo source, bool ignoreVariadics, bool asyncOp, MessageCallContext& callContext,
-            ref_t& expectedSignRef, int& resolvedNillableArgs, ExpressionAttribute& paramMode);
 
          ObjectInfo compileLookAhead(SyntaxNode node, TypeInfo targetType, ExpressionAttribute attrs);
 
@@ -1588,12 +1583,6 @@ namespace elena_lang
          ObjectInfo compileNillableMessageOperation(SyntaxNode node, TypeInfo expectedType, ExpressionAttribute attrs);
          ObjectInfo compileNotNilMessageOperation(SyntaxNode node, TypeInfo expectedType, ExpressionAttribute attrs);
          ObjectInfo compileAltMessageOperation(SyntaxNode node/*, ref_t expectedRef, ExpressionAttribute attrs*/);
-
-         void compileCallOperation(SyntaxNode node, ObjectInfo& target, bool found, 
-            BuildKey operation, ref_t targetRef, MessageResolution& resolution,
-            int stackSafe, ArgumentsInfo& arguments, bool indexedCallMode, bool targetOverridden, ExpressionAttributes mode);
-
-         ObjectInfo compileInlineOperation(ref_t inlineTreeRef, ArgumentsInfo& arguments, ref_t outputRef);
 
          ObjectInfo compileOperation(SyntaxNode node, int operatorId, TypeInfo expectedType, ExpressionAttribute mode);
          ObjectInfo compileValueOperation(SyntaxNode node, int operatorId, TypeInfo targetType, ExpressionAttribute mode);
@@ -1643,16 +1632,12 @@ namespace elena_lang
          ObjectInfo convertObject(SyntaxNode node, ObjectInfo source, ref_t targetRef, bool dynamicRequired,
             bool withoutBoxing, bool nillable, bool directConversion);
 
-         void handleUnsupportedMessageCall(SyntaxNode node, mssg_t message, ref_t targetRef, bool weakTarget, bool strongResolved);
          void handleNillableMessageCall(SyntaxNode node, mssg_t message, ObjectInfo target);
          void handleNillableReturn(SyntaxNode node, ObjectInfo target);
          void handleNillableAssign(SyntaxNode node, ObjectInfo target);
-         void handleNillableArguments(SyntaxNode node, ArgumentsInfo& arguments, int nillableArgs);
 
          ObjectInfo compileByRefHandlerCall(ObjectInfo target, ref_t targetRef, mssg_t handler, MethodScope& methodScope);
 
-         ObjectInfo compileMessageCall(SyntaxNode node, ObjectInfo target, MessageCallContext& context, MessageResolution resolution,
-            ArgumentsInfo& arguments, ExpressionAttributes mode);
          ObjectInfo compileOperation(SyntaxNode loperand, SyntaxNode roperand,
             int operatorId, TypeInfo expectedType);
          ObjectInfo compileOperation(SyntaxNode node, ArgumentsInfo& messageArguments,
@@ -1661,10 +1646,10 @@ namespace elena_lang
          ObjectInfo compileBranchingOperation(SyntaxNode node, ObjectInfo loperand, SyntaxNode rnode,
             SyntaxNode r2node, int operatorId, bool retValExpected, bool withoutDebugInfo);
 
+         bool setSignatureElement(ObjectInfo argInfo, ref_t* signatures, size_t& signatureLen,
+            ArgumentListType& argListType, bool lastVArg, bool isNillable);
          ref_t compileMessageArguments(SyntaxNode current, ArgumentsInfo& arguments, ref_t expectedSignRef, ExpressionAttribute mode,
             ArgumentListType& argListType, int nillableArgs);
-
-         void resolvedExtensionTemplate(ObjectInfo source, MessageCallContext& messageContext);
 
          ObjectInfo declareTempLocal(ref_t typeRef, bool dynamicOnly = true);
          ObjectInfo declareTempStructure(SizeInfo sizeInfo);
@@ -1703,13 +1688,9 @@ namespace elena_lang
 
          bool compileAssigningOp(ObjectInfo target, ObjectInfo source, bool& nillableOp);
 
-         bool validateShortCircle(mssg_t message, ObjectInfo target);
-
          ref_t mapNested(ExpressionAttribute mode);
 
          bool resolveAutoType(ObjectInfo source, ObjectInfo& target);
-
-         void showContextInfo(mssg_t message, ref_t targetRef, int infoMessage);
 
          void writeMessageArguments(ObjectInfo& target, mssg_t message, ArgumentsInfo& arguments, ObjectInfo& lenLocal,
             int& stackSafeAttr, bool targetOverridden, bool found, ArgumentListType argType, bool stackSafe);
@@ -1732,7 +1713,16 @@ namespace elena_lang
             return true;
          }
 
+         bool validateShortCircle(mssg_t message, ObjectInfo target);
+
          ref_t resolveStrongType(TypeInfo typeInfo, bool declarationMode) override;
+
+         void resolvedExtensionTemplate(ObjectInfo source, MessageCallContext& messageContext);
+
+         void handleUnsupportedMessageCall(SyntaxNode node, mssg_t message, ref_t targetRef, bool weakTarget, bool strongResolved);
+         void handleNillableArguments(SyntaxNode node, ArgumentsInfo& arguments, int nillableArgs);
+
+         void showContextInfo(mssg_t message, ref_t targetRef, int infoMessage);
 
          bool writeObjectInfo(ObjectInfo info, bool allowMeta = false);
          void writeObjectInfo(ObjectInfo info, SyntaxNode node)
@@ -1743,6 +1733,12 @@ namespace elena_lang
 
          void compileAssigning(SyntaxNode node, ObjectInfo target, ObjectInfo source, bool noConversion = false);
          void compileConverting(SyntaxNode node, ObjectInfo source, ref_t targetRef, bool stackSafe);
+
+         void compileCallOperation(SyntaxNode node, ObjectInfo target, ref_t targetRef,
+            BuildKey operation, mssg_t operationArg, bool indexedCallMode, bool targetOverridden);
+
+         void freeVArgList(ObjectInfo lenLocal);
+         void calculateMessage(ObjectInfo lenLocal, mssg_t message);
 
          ObjectInfo compileSymbolRoot(SyntaxNode bodyNode, ExpressionAttribute mode, ref_t targetRef);
          ObjectInfo compileRoot(SyntaxNode node, ExpressionAttribute mode);
@@ -1759,6 +1755,8 @@ namespace elena_lang
          ObjectInfo compileClosureOperation(SyntaxNode node, ref_t targetRef);
          ObjectInfo compileAddressOperation(SyntaxNode node, ref_t targetRef);
          ObjectInfo compileInterpolation(SyntaxNode node);
+         ObjectInfo compileInlineOperation(ref_t inlineTreeRef, ArgumentsInfo& arguments, ref_t outputRef);
+         ObjectInfo compileRuntimeSpreadOperation(SyntaxNode current);
 
          ObjectInfo compileSubCode(SyntaxNode node, ExpressionAttribute mode, bool withoutNewScope = false, VerifiedMap* verified = nullptr);
 
@@ -1766,6 +1764,69 @@ namespace elena_lang
          Expression(Code& code, BuildTreeWriter& writer, bool debugInfo);
          Expression(Compiler* compiler, CodeScope& codeScope, BuildTreeWriter& writer, bool debugInfo, ArgumentsInfo* updatedOuterArgs/* = nullptr*/);
          Expression(Compiler* compiler, SourceScope& symbolScope, BuildTreeWriter& writer);
+      };
+
+      class MessageCallOp
+      {
+         friend class      Compiler;
+
+         ref_t             templateArgs[ARG_COUNT];
+         Expression*       expr;
+         ModuleScopeBase*  moduleScope;
+         ObjectInfo        target;
+         MessagingScope    callScope;
+         bool              asyncOp;
+
+         SyntaxNode        node;
+
+         void compileCall(bool found, BuildKey operation, MessageResolution& resolution,
+            int stackSafe, ArgumentsInfo& arguments, bool indexedCallMode, bool targetOverridden, ExpressionAttributes mode);
+
+      public:
+         mssg_t getOpMessageId()
+         {
+            return callScope.context.weakMessage;
+         }
+         ref_t getImplicitSignatureRef()
+         {
+            return callScope.context.implicitSignatureRef;
+         }
+
+         bool isFunctionMessage()
+         {
+            return test(callScope.context.weakMessage, FUNCTION_MESSAGE);
+         }
+         bool isFunctionCall(pos_t argCount);
+
+         mssg_t resolveMessageAtCompileTime(ref_t& expectedSignRef, int& resolvedNillableArgs, ExpressionAttribute& paramMode);
+         MessageResolution resolveByRefHandler(TypeInfo expectedType);
+
+         BuildKey defineCallOperation(CheckMethodResult& result, ObjectInfo& retVal,
+            bool withVArgParam, bool checkShortCircle, bool& indexedCallMode);
+
+         void initOp(mssg_t message, ExpressionAttribute attrs);
+         void initOp(mssg_t message, ExpressionAttribute attrs, ref_t implicitSignatureRef);
+         void overrideOp(mssg_t message, ObjectInfo target);
+         void overrideOp(mssg_t message);
+         void overrideTarget(ObjectInfo target);
+         void markAsVariadic()
+         {
+            callScope.context.weakMessage |= VARIADIC_MESSAGE;
+         }
+         void markAsWeak()
+         {
+            callScope.weakOp = true;
+         }
+         void initTemplateArgs(SyntaxNode& argNode);
+
+         void setImplicitSignature(ref_t implicitSignatureRef)
+         {
+            callScope.context.implicitSignatureRef = implicitSignatureRef;
+         }
+
+         ObjectInfo compile(MessageResolution resolution, ArgumentsInfo& arguments, ExpressionAttributes mode);
+
+         MessageCallOp(Expression* expr, SyntaxNode node, ObjectInfo source, bool ignoreVariadics, bool asyncOp);
       };
 
       class NestedClass : public CommonHelper

@@ -95,6 +95,12 @@ namespace elena_lang
    protected:
       void SetUp() override;
    };
+
+   class ArraySpreadTest : public MethodScenarioTest
+   {
+   protected:
+      void SetUp() override;
+   };
 }
 
 #endif

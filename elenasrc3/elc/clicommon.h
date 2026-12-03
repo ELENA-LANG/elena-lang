@@ -465,6 +465,7 @@ enum class ExpressionAttribute : pos64_t
    ReadOnly             = 0x04000000000000,
    ReferenceOp          = 0x08000000000000,
    ArgumentMode         = 0x10000000000000,
+   WithSpreadArg        = 0x20000000000000,
 };
 
 struct ExpressionAttributes

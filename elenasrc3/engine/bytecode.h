@@ -165,6 +165,7 @@ namespace elena_lang
       PeekTLS        = 0xBB,
       StoreTLS       = 0xBC,
       XLAddDP        = 0xBD,
+      AddM           = 0xBE,
 
       CmpR           = 0xC0,
       FCmpN          = 0xC1,

@@ -1895,6 +1895,13 @@ inline %0BDh
 
 end
 
+// ; addm
+inline %0BEh
+
+  add  edx, __arg32_1
+
+end
+
 // ; cmpr r
 inline %0C0h
 

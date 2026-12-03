@@ -346,7 +346,7 @@ public template extern_winapi_func(params member)::
       member
 #endfor
    ) {
-      func(
+      this func(
 #for(member) 
          $value member
 #endfor      
@@ -377,7 +377,7 @@ public template extern_winapi_func<T>(params member)::
       member
 #endfor
    ) {
-      T retVal := func(
+      T retVal := this func(
 #for(member) 
          $value member
 #endfor      
