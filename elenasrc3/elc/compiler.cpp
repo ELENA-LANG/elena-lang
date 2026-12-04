@@ -10348,8 +10348,11 @@ ObjectInfo Compiler :: compileResendCode(BuildTreeWriter& writer, CodeScope& cod
 
       Expression expression(this, codeScope, writer, withDebugInfo, nullptr);
 
-      if (!propertyMode && isWithSpreadOperation(current))
+      if (!propertyMode && isWithSpreadOperation(current)) {
          expression.resolveSpeadOperationArgAtCompiletime(current, source);
+         // HOTFIX: refresh key, it may be changed
+         current.refresh();
+      }         
 
       MessageCallOp callOp(&expression, node, target, false, false);
       ArgumentsInfo arguments;
@@ -14628,8 +14631,11 @@ ObjectInfo Compiler::Expression :: compileMessageOperationR(SyntaxNode node, Syn
 {
    ObjectInfo retVal = {};
 
-   if (!propertyMode && isWithSpreadOperation(messageNode))
+   if (!propertyMode && isWithSpreadOperation(messageNode)) {
       resolveSpeadOperationArgAtCompiletime(messageNode, source);
+      // HOTFIX: refresh key, it may be changed
+      messageNode.refresh();
+   }
 
    MessageCallOp callOp(this, node, source, ignoreVariadics,
       EAttrs::testAndExclude(attrs, EAttr::AsyncOp));

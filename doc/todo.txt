@@ -58,17 +58,6 @@ In development:
   ---------------------------------------
   * current : backlog
   ====================================== 
-  - ltest - parameterised tests, with expected values
-  - functional test: ^.*abc$ -> abc
-                     .*abc -> abc
-                     abc -> __abc__ (with range)
-                     [abc] -> fad->true, f -> false
-                     [a-d]
-                     a|b
-                     ac|bc -> acabc
-                     a ->  dax
-                     a+ -> acaabc xxx
-                     [^abc]
   - regex : "console;file=output" raises empty stack error
   - smart spaces
   - retoverload MatchResult RegEx.match(string s) - failes to be called in the message call - printMatchResult(regEx.match("a"));

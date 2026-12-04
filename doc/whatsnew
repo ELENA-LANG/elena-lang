@@ -72,6 +72,7 @@
   - [ADDED] regex: groups
   - [ADDED] extern_winapi_func template
   - [ADDED] new numeric type FloatNumber (float)
+  - [ADDED] ltests : support for parameterized tests
  
 - Scripts
   - [ADDED] elena script 2 : xscript

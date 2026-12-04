@@ -2644,6 +2644,24 @@ public pointerTest() : testCase()
    Console.write(".");
 }
 
+public regExMatchTest(pattern, value) : 
+      testCase(("^.*abc$", "abc"), true),
+      testCase(("^.*abc$", "ab"), false),
+      testCase(("abc", "__abc__"), true),
+      testCase(("abc", "__ab__"), false),
+      testCase(("[abc]", "fad"), true),
+      testCase(("[abc]", "f"), false),
+      testCase(("[a-d]", "abcd"), true),
+      testCase(("[a-d]", "feg"), false),
+      testCase(("a|b", "_a_b_b_a"), true),
+      testCase(("a|b", "_d_e_"), false),
+      testCase(("ac|bc", "acabc"), true),
+      testCase(("a", "dax"), true),
+      testCase(("a+", "acaabc xxx"), true),
+      testCase(("a+", "bbxxdd"), false),
+      testCase(("[^abc]", "^"), true)      
+   = new RegEx(pattern).match(value);
+
 public regExTest() : testCase()
 {
    auto regex1 := new RegEx("^a$");

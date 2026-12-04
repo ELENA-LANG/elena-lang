@@ -3,7 +3,7 @@
 //
 //		This file contains ELENA Tree template classes
 //
-//                                             (C)2021-2025, by Aleksey Rakov
+//                                             (C)2021-2026, by Aleksey Rakov
 //---------------------------------------------------------------------------
 
 #ifndef TREE_H
@@ -588,6 +588,13 @@ namespace elena_lang
          bool eol() const
          {
             return _position == INVALID_POS;
+         }
+
+         void refresh()
+         {
+            NodeRecord* record = (NodeRecord*)_tree->_body.get(_position);
+            key = record->key;
+            arg = record->arg;
          }
 
          Node()
