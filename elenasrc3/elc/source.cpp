@@ -162,7 +162,7 @@ SourceInfo SourceReader :: read(char* line, size_t length, List<char*, freestr>&
          resolveSignAmbiguity(info);
          break;
       case dfaDotLookahead:
-         resolveDotAmbiguity(info);
+         resolveDotAmbiguity(info.state, info.lineInfo, dfaDotStart);
          break;
       default:
          // to make compiler happy

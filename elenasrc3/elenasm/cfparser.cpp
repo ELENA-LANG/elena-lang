@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 //		E L E N A   P r o j e c t:  ELENA VM Script Engine
 //
-//                                             (C)2023-2025, by Aleksey Rakov
+//                                             (C)2023-2026, by Aleksey Rakov
 //---------------------------------------------------------------------------
 
 #include "elena.h"
@@ -14,7 +14,8 @@ using namespace elena_lang;
 constexpr auto REFERENCE_KEYWORD       = "$reference";
 constexpr auto IDENTIFIER_KEYWORD      = "$identifier";
 constexpr auto LITERAL_KEYWORD         = "$literal";
-constexpr auto NUMERIC_KEYWORD         = "$numeric";
+constexpr auto INTEGER_KEYWORD         = "$integer";
+constexpr auto REAL_KEYWORD            = "$real";
 constexpr auto EPS_KEYWORD             = "$eps";
 constexpr auto IF_KEYWORD              = "$if";             // NOTE : conditional eps rule 
 constexpr auto EOF_KEYWORD             = "$eof";
@@ -28,16 +29,17 @@ constexpr auto REGEX_KEYWORD           = "$regex";
 constexpr auto REFERENCE_MODE       = 1;
 constexpr auto IDENTIFIER_MODE      = 2;
 constexpr auto LITERAL_MODE         = 3;
-constexpr auto NUMERIC_MODE         = 4;
-constexpr auto EOF_MODE             = 5;
-constexpr auto IDLE_MODE            = 6;
-constexpr auto EOL_MODE             = 7;
-constexpr auto LETTER_MODE          = 8;
-constexpr auto MULTI_MODE           = 9;
-constexpr auto EXCLUDE_MODE         = 10;
-constexpr auto CHARACTER_MODE       = 11;
-constexpr auto IF_MODE              = 12;
-constexpr auto IFNOT_MODE           = 13;
+constexpr auto INTEGER_MODE         = 4;
+constexpr auto REAL_MODE            = 5;
+constexpr auto EOF_MODE             = 6;
+constexpr auto IDLE_MODE            = 7;
+constexpr auto EOL_MODE             = 8;
+constexpr auto LETTER_MODE          = 9;
+constexpr auto MULTI_MODE           = 10;
+constexpr auto EXCLUDE_MODE         = 11;
+constexpr auto CHARACTER_MODE       = 12;
+constexpr auto IF_MODE              = 13;
+constexpr auto IFNOT_MODE           = 14;
 constexpr auto BUFFER_MODE          = 15;
 constexpr auto REGEX_MODE           = 17;
 
@@ -147,7 +149,17 @@ bool normalLiteralApplyRule(ScriptEngineCFParser::Rule&, ScriptBookmark& bm, Scr
 
 bool normalNumericApplyRule(ScriptEngineCFParser::Rule&, ScriptBookmark& bm, ScriptEngineReaderBase&, ScriptEngineCFParser*)
 {
-   return (bm.state == dfaInteger || bm.state == dfaLong || bm.state == dfaReal);
+   return (bm.state == dfaInteger || bm.state == dfaLong || bm.state == dfaReal || bm.state == dfaGenericReal);
+}
+
+bool normalIntegerApplyRule(ScriptEngineCFParser::Rule&, ScriptBookmark& bm, ScriptEngineReaderBase&, ScriptEngineCFParser*)
+{
+   return (bm.state == dfaInteger);
+}
+
+bool normalRealApplyRule(ScriptEngineCFParser::Rule&, ScriptBookmark& bm, ScriptEngineReaderBase&, ScriptEngineCFParser*)
+{
+   return (bm.state == dfaReal || bm.state == dfaGenericReal);
 }
 
 bool normalReferenceApplyRule(ScriptEngineCFParser::Rule&, ScriptBookmark& bm, ScriptEngineReaderBase&, ScriptEngineCFParser*)
@@ -333,8 +345,11 @@ void ScriptEngineCFParser :: defineApplyRule(Rule& rule, int mode, RuleTypeModif
             case LITERAL_MODE:
                rule.apply = normalLiteralApplyRule;
                break;
-            case NUMERIC_MODE:
-               rule.apply = normalNumericApplyRule;
+            case INTEGER_MODE:
+               rule.apply = normalIntegerApplyRule;
+               break;
+            case REAL_MODE:
+               rule.apply = normalRealApplyRule;
                break;
             case REFERENCE_MODE:
                rule.apply = normalReferenceApplyRule;
@@ -444,13 +459,19 @@ void ScriptEngineCFParser :: saveScript(ScriptEngineReaderBase& reader, Rule& ru
 
             mode = LITERAL_MODE;
          }
-         else if (reader.compare(NUMERIC_KEYWORD)) {
+         else if (reader.compare(INTEGER_KEYWORD)) {
             rule.terminal = INVALID_REF;
             rule.saver = ReferenceSaver::getInstance();
 
-            mode = NUMERIC_MODE;
+            mode = INTEGER_MODE;
          }
-         if (reader.compare(CURRENT_KEYWORD)) {
+         else if (reader.compare(REAL_KEYWORD)) {
+            rule.terminal = INVALID_REF;
+            rule.saver = ReferenceSaver::getInstance();
+
+            mode = REAL_MODE;
+         }
+         else if (reader.compare(CURRENT_KEYWORD)) {
             rule.saver = ReferenceSaver::getInstance();
          }
          else if (reader.compare(BUFFER_KEYWORD)) {
@@ -504,14 +525,26 @@ void ScriptEngineCFParser :: saveScript(ScriptEngineReaderBase& reader, Rule& ru
          writer.writeChar((char)0);
          setScriptPtr(bm, rule, prefixMode);
       }
-      else if (bm.state == dfaQuote && reader.compare(NUMERIC_KEYWORD)) {
+      else if (bm.state == dfaQuote && reader.compare(INTEGER_KEYWORD)) {
          if (forwardMode)
             throw SyntaxError("invalid grammar rule", bm.lineInfo);
 
          rule.terminal = INVALID_REF;
          rule.saver = LiteralSaver::getInstance();
 
-         mode = NUMERIC_MODE;
+         mode = INTEGER_MODE;
+
+         writer.writeChar((char)0);
+         setScriptPtr(bm, rule, prefixMode);
+      }
+      else if (bm.state == dfaQuote && reader.compare(REAL_KEYWORD)) {
+         if (forwardMode)
+            throw SyntaxError("invalid grammar rule", bm.lineInfo);
+
+         rule.terminal = INVALID_REF;
+         rule.saver = LiteralSaver::getInstance();
+
+         mode = REAL_MODE;
 
          writer.writeChar((char)0);
          setScriptPtr(bm, rule, prefixMode);
@@ -797,8 +830,11 @@ void ScriptEngineCFParser :: defineGrammarRuleMember(ScriptEngineReaderBase& rea
          if (reader.compare(LITERAL_KEYWORD)) {
             applyMode = LITERAL_MODE;
          }
-         else if (reader.compare(NUMERIC_KEYWORD)) {
-            applyMode = NUMERIC_MODE;
+         else if (reader.compare(INTEGER_KEYWORD)) {
+            applyMode = INTEGER_MODE;
+         }
+         else if (reader.compare(REAL_KEYWORD)) {
+            applyMode = REAL_MODE;
          }
          else if (reader.compare(EPS_KEYWORD)) {
             if (rule.nonterminal)

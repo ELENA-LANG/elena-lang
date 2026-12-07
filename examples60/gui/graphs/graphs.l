@@ -9,6 +9,8 @@ registration : preloaded()
    = true.then(
    {
       DependencyInjector::registerSingleton<IFunctionSelector>(Provider);
+      
+      SetUp();
    });
 
 public sealed Plotter : IPlotter

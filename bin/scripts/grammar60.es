@@ -99,6 +99,15 @@
        )
 =>;
 
+  #define method          ::= 
+<=
+       system'dynamic'expressions'GetMethodExpression (
+=>
+                                   "get_method" "(" m_name m_body ")"
+<=
+       )
+=>;
+
   #define m_body          ::= body;
   #define m_body          ::= ret_expression;
 
@@ -375,13 +384,11 @@
 <=
                system'dynamic'expressions'GetPropertyExpression (
 =>
-                              expression negate_operation
+                              expression
 <=
+                              "Negative"
                )
 =>;
-
-  #define negate_operation ::=
-               <= "Negative" => expression;
 
   #define object_expr     ::= "object" "(" object ")";
 
@@ -440,6 +447,15 @@
       
   #define object          ::=
 <=
+                    system'dynamic'expressions'RealConstantExpression ( 
+=>
+                              "real" "=" real_quote
+<=
+                    )
+=>;
+      
+  #define object          ::=
+<=
                     system'dynamic'expressions'CharConstantExpression ( 
 =>
                               "character" "=" char_quote
@@ -475,7 +491,8 @@
 
   #define ident_quote  ::= <= "$identifier" =>;
   #define ref_quote    ::= <= "$reference" =>;
-  #define int_quote    ::= <= "$numeric" =>;
+  #define int_quote    ::= <= "$integer" =>;
+  #define real_quote   ::= <= "$real" =>;
   #define char_quote   ::= <= "$character" =>;
   #define quote        ::= <= "$literal" =>;
 ]]

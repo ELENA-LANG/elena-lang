@@ -69,29 +69,11 @@ namespace elena_lang
             }
             // resolve dot ambiguity
             else if (terminalState == dfaDotLookahead) {
-               resolveDotAmbiguity(info);
+               resolveDotAmbiguity(info.state, info.lineInfo, dfaDotStart);
             }
 
             _startPosition = rollbackStart;
          }
-      }
-
-      void resolveDotAmbiguity(SourceInfo& info)
-      {
-         char state = info.state;
-         pos_t rollback = _position;
-         pos_t rollbackStart = _startPosition;
-
-         nextColumn();
-
-         char endState = TextParser::read(dfaDotStart, info.state, info.lineInfo);
-         // rollback if lookahead fails
-         if (endState == dfaBack) {
-            _position = rollback;
-            info.state = state;
-         }
-
-         _startPosition = rollbackStart;
       }
 
    public:

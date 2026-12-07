@@ -15,13 +15,13 @@ class FactoryAdapter : IFactory
 {
    IFunctionRange                   _range;
    Union<IFunction, IPolarFunction> _function;
-
+   
    IFunctionRange Range
       = _range;
 
    Union<IFunction, IPolarFunction> Function
      = _function;
-
+   
    constructor(object proxy)
    {
       _range := (proxy.Range)::mockInterface<IFunctionRange>();
@@ -33,22 +33,25 @@ class FactoryAdapter : IFactory
       else {
          _function := function::mockInterface<IFunction>();
       };
-   }
-} 
+   }   
+}
 
 public bootstrap : preloaded =
    true.then(
    {
       try {
-         XScript.import("Provider", Provider.mixInto(
-         ::{
-            registerProxy(string name, object factoryProxy)
-               = __arg self.register(name, new FactoryAdapter(factoryProxy));
-         }));
+         XScript.import("Provider", Provider);
+         
+//         XScript.import("Provider",
+//         ::{
+//            register(string name, object factoryProxy)
+//               = Provider.register(name, new FactoryAdapter(factoryProxy));
+//         });
          
          forward ScriptFunction();
       }
       catch(Exception ex) {
          Console.printLine("Script bootstrap fails, see the error:", ex)
       }
+
    });

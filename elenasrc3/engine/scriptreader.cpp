@@ -3,7 +3,7 @@
 //
 //		This file contains ELENA ScriptReader class implementation.
 //
-//                                             (C)2021-2024, by Aleksey Rakov
+//                                             (C)2021-2026, by Aleksey Rakov
 //---------------------------------------------------------------------------
 
 #include "elena.h"
@@ -30,6 +30,10 @@ ScriptReader :: ScriptReader(const char** dfa, int tabSize, UStrReader* reader)
 bool ScriptReader::read(ScriptToken& tokenInfo)
 {
    char terminalState = TextParser::read(dfaStart, tokenInfo.state, tokenInfo.lineInfo);
+   if (terminalState == dfaDotLookahead) {
+      LineInfo dummy;
+      resolveDotAmbiguity(tokenInfo.state, dummy, dfaDotStart);
+   }
 
    switch (terminalState) {
       case dfaError:

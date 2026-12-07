@@ -3,13 +3,13 @@
 //
 //		This file contains the compiler common interfaces & types
 //
-//                                             (C)2021-2025, by Aleksey Rakov
+//                                             (C)2021-2026, by Aleksey Rakov
 //---------------------------------------------------------------------------
 
 #ifndef RTCOMMON_H
 #define RTCOMMON_H
 
-#define ELENASM_REVISION_NUMBER        0x0019
+#define ELENASM_REVISION_NUMBER        0x001A
 
 namespace elena_lang
 {

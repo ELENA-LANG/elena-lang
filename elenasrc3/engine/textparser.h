@@ -3,7 +3,7 @@
 //
 //		This header contains ELENA Source Reader class declaration.
 //
-//                                             (C)2021-2025, by Aleksey Rakov
+//                                             (C)2021-2026, by Aleksey Rakov
 //---------------------------------------------------------------------------
 
 #ifndef TEXTPARSER_H
@@ -203,6 +203,24 @@ namespace elena_lang
          else _lineInfo.column++;
 
          _position++;
+      }
+
+      void resolveDotAmbiguity(char& currentState, LineInfo& lineInfo, char probeStart)
+      {
+         char state = currentState;
+         pos_t rollback = _position;
+         pos_t rollbackStart = _startPosition;
+
+         nextColumn();
+
+         char endState = TextParser::read(probeStart, currentState, lineInfo);
+         // rollback if lookahead fails
+         if (endState == dfaBack) {
+            _position = rollback;
+            currentState = state;
+         }
+
+         _startPosition = rollbackStart;
       }
 
       void setDFA(const char** dfa)

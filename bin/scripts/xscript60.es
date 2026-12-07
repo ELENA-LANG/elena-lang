@@ -119,7 +119,7 @@
    #define importer       ::= "require" "(" import_link ")";
 
    #define expression     ::= <= expression ( => l5 <= ) =>;
-   #define expression     ::= <= negate_operation ( => "-" expression <= ) =>;
+   #define expression     ::= <= expression ( negate_operation ( => "-" expression <= ) ) =>;
 
    #define l2_expression  ::= <= expression ( => l2 <= ) =>;
 
@@ -186,6 +186,7 @@
    #define parameter      ::= <= parameter ( nameattr ( identifier = $identifier )) =>;
 
    #define terminal       ::= integer;
+   #define terminal       ::= real;
    #define terminal       ::= identifier;
    #define terminal       ::= literal;
    #define terminal       ::= character;
@@ -193,7 +194,8 @@
    #define name           ::= <= nameattr ( identifier = $identifier ) =>; 
 
    #define identifier     ::= <= identifier = $identifier =>;
-   #define integer        ::= <= integer = $numeric =>;
+   #define integer        ::= <= integer = $integer =>;
+   #define real           ::= <= real = $real =>;
    #define literal        ::= <= literal = "$literal" =>;
    #define character      ::= <= character = $character =>;
 

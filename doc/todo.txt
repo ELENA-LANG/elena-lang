@@ -26,8 +26,6 @@ In development:
   - post about foreach
   - fix : why stream operation Stream.read[4] generates an error for Linux
   - switch with class types
-  - implement *_length := len - as native operation
-  - comparing with enum type - try to use directly
   - Warn if the implicit conversion is used
 
   - xml : xmlwriter
@@ -48,9 +46,10 @@ In development:
   --------------------------------------
   * graph sample
   ====================================== 
-  - stage 1a : compile-time script 
+  - modify the script - try to use integer values
+  - check why it is not possible to provide factory adapter directly in xscript
+  - draw elipse in the script
   - stage 1b : run-time script 
-  - stage 2 : create xgraph sample
   ---------------------------------------
   * opengl : #735
   ====================================== 
@@ -61,6 +60,8 @@ In development:
   - regex : "console;file=output" raises empty stack error
   - smart spaces
   - retoverload MatchResult RegEx.match(string s) - failes to be called in the message call - printMatchResult(regEx.match("a"));
+  - implement *_length := len - as native operation
+  - comparing with enum type - try to use directly
   ---------------------------------------
 
   === Iteration 48 (lang features; api refactoring; #880(compile in run-time)) ===

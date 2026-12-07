@@ -1,0 +1,20 @@
+let Provider := require("Provider");
+
+var SqrFactory := 
+{
+   Range = {
+      RangeX = 10.0;
+      RangeY = 20.0;
+      From   = -5.0;
+      To     = 5.0;
+         
+      Steps = 300;
+   };
+      
+   Function = {
+      y(x)
+         = x * x * x * x;
+   };
+};
+
+Provider.register("x^4", SqrFactory);

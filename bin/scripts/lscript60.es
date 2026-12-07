@@ -237,6 +237,7 @@
    #define terminal       ::= identifier;
    #define terminal       ::= reference;
    #define terminal       ::= integer;
+   #define terminal       ::= real;
    #define terminal       ::= literal;
    #define terminal       ::= character;
 
@@ -261,7 +262,8 @@
 
    #define identifier     ::= <= identifier = $identifier =>;
    #define reference      ::= <= reference = $reference =>;
-   #define integer        ::= <= integer = $numeric =>;
+   #define integer        ::= <= integer = $integer =>;
+   #define real           ::= <= real = $real =>;
    #define literal        ::= <= literal = "$literal" =>;
    #define character      ::= <= character = $character =>;
    #define at_str         ::= <= at =>;

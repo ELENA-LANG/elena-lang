@@ -50,7 +50,7 @@
     #define identifier ::= <= $identifier =>;
     #define property   ::= <= $identifier =>;
     #define message    ::= <= $identifier =>;
-    #define integer    ::= <= $numeric =>;
+    #define integer    ::= <= $integer =>;
 
 ]]
 

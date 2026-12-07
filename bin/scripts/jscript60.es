@@ -172,6 +172,6 @@
    #define f_arg          ::= <= parameter ( nameattr ( identifier = $identifier )) =>;
 
    #define literal        ::= <= literal = "$literal" =>;
-   #define integer        ::= <= integer = $numeric =>;
+   #define integer        ::= <= integer = $integer =>;
    #define identifier     ::= <= identifier = $identifier =>;
 ]]

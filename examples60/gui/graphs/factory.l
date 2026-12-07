@@ -179,11 +179,14 @@ public class FactoryProvider : interface<IFunctionSelector>
    
    string[] Names
       = _factories.Keys;
-      
+
    register(string name, IFactory factory)
    {
       _factories[name] := factory
    }
+   
+   register(string name, object factoryProxy)
+      <= register(name, new FactoryAdapter(factoryProxy));
    
    IFactory select(string name)
    {

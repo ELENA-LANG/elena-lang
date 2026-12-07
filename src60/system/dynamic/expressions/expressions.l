@@ -180,6 +180,9 @@ public interface Expression
    static Expression IntConstant(string value)
       = new IntConstantExpression(value);
 
+   static Expression RealConstant(string value)
+      = new RealConstantExpression(value);
+
    static Expression CharConstant(string value)
       = new CharConstantExpression(value);
 
@@ -250,6 +253,9 @@ public interface Expression
 
    static Expression Method(string name, Expression body, params ScopeIdentifier[] variables)
       = MethodExpression.new(name, body, params variables);
+
+   static Expression GetProperty(string name, Expression body)
+      = GetMethodExpression.new(name, body);
 
    static Expression ActionMethod(Expression body)
       = new ActionMethodExpression(body);        
@@ -945,6 +951,14 @@ public class IntConstantExpression : ConstantExpression
    }
 }
 
+public class RealConstantExpression : ConstantExpression
+{
+   constructor(o)
+   {
+      this object := RealConvertor.convert(o)
+   }
+}
+
 public class CharConstantExpression : ConstantExpression
 {
    constructor(string o)
@@ -1139,6 +1153,33 @@ public class MethodExpression : Expression
 
       ^ DynamicTape.new(list)         
    }
+}
+
+public class GetMethodExpression : MethodExpression
+{
+   constructor new(string name, Expression body)
+   {
+      this message := new MessageName(name).getPropertyMessage();
+         
+      this parameters := new ScopeIdentifier[](2);
+         
+      parameters[0] := new ScopeIdentifier("$tape", 0);
+      parameters[1] := ScopeIdentifier.Variable("self");
+         
+      this body := body;
+   }         
+   
+   constructor(string name, Expression body)
+   {
+      this message := new MessageName(name).getPropertyMessage();
+         
+      this parameters := new ScopeIdentifier[](2);
+         
+      parameters[0] := new ScopeIdentifier("$tape", 0);
+      parameters[1] := ScopeIdentifier.Variable("self");
+         
+      this body := body;
+   }         
 }
 
 public class ActionMethodExpression : MethodExpression
