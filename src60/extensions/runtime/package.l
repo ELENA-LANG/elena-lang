@@ -16,7 +16,7 @@ public extension packageOp
          output.print("Name: ", package.Name).print(NewLineConstant);
 
       if ((package.Version ?? string.MinValue).Length != 0)
-         output.print("Name: ", package.Version).print(NewLineConstant);
+         output.print("Version: ", package.Version).print(NewLineConstant);
 
       if ((package.Author ?? string.MinValue).Length != 0)
          output.print("Author: ", package.Author).print(NewLineConstant);   

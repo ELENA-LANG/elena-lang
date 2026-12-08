@@ -664,6 +664,7 @@ void EditorSettings::onCreate()
    setCheckState(IDC_EDITOR_HIGHLIGHBRACKETFLAG, _model->highlightBrackets);
    setCheckState(IDC_EDITOR_LINENUMBERFLAG, _model->lineNumbersVisible);
    setCheckState(IDC_EDITOR_HIGHLIGHLINE, _model->highlightCurrentRow);
+   setCheckState(IDC_EDITOR_SNARTSPACES, _model->settings.smartSpaces);
 
    setIntText(IDC_EDITOR_TABSIZE, _model->settings.tabSize);
    setIntText(IDC_EDITOR_SCROLLOFFSET, _model->scrollOffset);
@@ -688,6 +689,10 @@ void EditorSettings :: onOK()
    value = getCheckState(IDC_EDITOR_HIGHLIGHLINE);
    if (_model->highlightCurrentRow != value)
       _model->highlightCurrentRow = value;
+
+   value = getCheckState(IDC_EDITOR_SNARTSPACES);
+   if (_model->settings.smartSpaces != value)
+      _model->settings.smartSpaces = value;
 
    int intValue = getIntText(IDC_EDITOR_TABSIZE);
    if (intValue > 0 && intValue < 100)

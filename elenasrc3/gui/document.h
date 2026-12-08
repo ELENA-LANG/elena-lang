@@ -330,6 +330,7 @@ namespace elena_lang
 
       Point getFrame() const { return _frame.getCaret(); }
       Point getCaret(bool virtualOne = true) const { return _caret.getCaret(virtualOne); }
+      bool isEOL() { return _caret.isEOL(); }
       void setCaret(Point caret, bool selecting, DocumentChangeStatus& changeStatus)
       {
          setCaret(caret.x, caret.y, selecting, changeStatus);
@@ -435,6 +436,7 @@ namespace elena_lang
       void eraseChar(DocumentChangeStatus& changeStatus, bool moveback);
 
       void trim(DocumentChangeStatus& changeStatus);
+      void trimLeft(DocumentChangeStatus& changeStatus);
       void eraseLine(DocumentChangeStatus& changeStatus);
       void duplicateLine(DocumentChangeStatus& changeStatus);
 

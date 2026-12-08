@@ -1,16 +1,19 @@
-import system'text'parsing;
 import extensions;
-import ltests;
 
-/*MyTest(x,y) : 
-   testCase({arguments = $[ 1, 2 ] expected = 3}),
-   testCase({arguments = $[ 1.0, 2.0 ] expected = 3.0)}),
-   testCase({arguments = ( 1.0, 2.0 ) expected = 3.0)}), <- probably better to use tuple
-)      
-   = x + y;*/
+singleton Context
+{
+   bool empty()
+      = true;
 
+   peek()
+   {
+      NotSupportedException.raise()
+   }
+}
 
 public Program()
 {
-   Engine.run();
+   if(!Context.empty() && Context.peek() == 2) {
+      Console.writeLine("Works!")
+   }
 }

@@ -876,6 +876,9 @@ public sealed class RegEx
             ends.push(pair);
          }
          else {
+            if (ends.isEmpty()) {
+               :break;
+            };
             auto end := ends.pop();
             int key := -(end.Item1);
             if (key == pair.Item1) {

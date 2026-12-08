@@ -2659,7 +2659,9 @@ public regExMatchTest(pattern, value) :
       testCase(("a", "dax"), true),
       testCase(("a+", "acaabc xxx"), true),
       testCase(("a+", "bbxxdd"), false),
-      testCase(("[^abc]", "^"), true)      
+      testCase(("[^abc]", "^"), true),
+      testCase(("(?<console>c;)|(?<file>f=(?<name>\w+);)|level=(?<level>\w+)", "c"), false),
+      testCase(("(?<console>c;)|(?<file>f=(?<name>\w+);)|level=(?<level>\w+)", "c;"), true)
    = new RegEx(pattern).match(value);
 
 public regExTest() : testCase()

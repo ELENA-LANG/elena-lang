@@ -1230,6 +1230,7 @@ bool IDEController :: loadConfig(IDEModel* model, path_t path, GUISettinngs& gui
       model->sourceViewModel.lineNumbersVisible = loadSetting(config, LINENUMBERS_SETTINGS, -1) != 0;
       model->sourceViewModel.scrollOffset = loadSetting(config, VSCROLL_SETTINGS, 1);
       model->sourceViewModel.settings.tabSize = loadSetting(config, TABSIZE_SETTINGS, 3);
+      model->sourceViewModel.settings.smartSpaces = loadSetting(config, SMARTSPACES_SETTINGS, -1) != 0;
       model->projectModel.autoRecompile = loadSetting(config, AUTO_RECOMPILE_SETTING, -1) != 0;
       model->autoSave = loadSetting(config, AUTO_SAVE_SETTING, -1) != 0;
 
@@ -1275,6 +1276,7 @@ void IDEController :: saveConfig(IDEModel* model, path_t configPath, GUISettinng
    saveSetting(config, LINENUMBERS_SETTINGS, model->sourceViewModel.lineNumbersVisible);
    saveSetting(config, VSCROLL_SETTINGS, model->sourceViewModel.scrollOffset);
    saveSetting(config, TABSIZE_SETTINGS, model->sourceViewModel.settings.tabSize);
+   saveSetting(config, SMARTSPACES_SETTINGS, model->sourceViewModel.settings.smartSpaces);
 
    saveSetting(config, AUTO_RECOMPILE_SETTING, model->projectModel.autoRecompile);
    saveSetting(config, AUTO_SAVE_SETTING, model->autoSave);

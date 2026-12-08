@@ -14,8 +14,6 @@ In development:
   - support uint64
   - fix Linux mta_test
   - support func == default, where func is __winapi_fn_ptr / handle / pointer / int 
-  - an option to print information about the api version
-  - if(!context.empty() && context.peek() == self) - why error if context.empty() returns true
   - correctly implement (context.Start, index) (see RegEx)
   - ReadOnlyList<T> -> returning ConstArray<T>
   - int |= intconst doesn't work??
@@ -25,8 +23,11 @@ In development:
   - prj file - $namespace variable?
   - post about foreach
   - fix : why stream operation Stream.read[4] generates an error for Linux
-  - switch with class types
   - Warn if the implicit conversion is used
+  - implement *_length := len - as native operation
+  - comparing with enum type - try to use directly
+  - retoverload MatchResult RegEx.match(string s) - failes to be called in the message call - printMatchResult(regEx.match("a"));
+  - switch with class types
 
   - xml : xmlwriter
   - optimization (xmlreader - currentOffset := offs; - make sure new object is not created) 
@@ -46,22 +47,13 @@ In development:
   --------------------------------------
   * graph sample
   ====================================== 
-  - modify the script - try to use integer values
-  - check why it is not possible to provide factory adapter directly in xscript
   - draw elipse in the script
+  - check why it is not possible to provide factory adapter directly in xscript
   - stage 1b : run-time script 
   ---------------------------------------
-  * opengl : #735
+  * current : opengl : #735
   ====================================== 
   - second stage
-  ---------------------------------------
-  * current : backlog
-  ====================================== 
-  - regex : "console;file=output" raises empty stack error
-  - smart spaces
-  - retoverload MatchResult RegEx.match(string s) - failes to be called in the message call - printMatchResult(regEx.match("a"));
-  - implement *_length := len - as native operation
-  - comparing with enum type - try to use directly
   ---------------------------------------
 
   === Iteration 48 (lang features; api refactoring; #880(compile in run-time)) ===

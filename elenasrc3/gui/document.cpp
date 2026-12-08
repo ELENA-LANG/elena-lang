@@ -1057,6 +1057,30 @@ bool DocumentView :: eraseSelection(DocumentChangeStatus& changeStatus)
    return true;
 }
 
+void DocumentView :: trimLeft(DocumentChangeStatus& changeStatus)
+{
+   text_str ws(WHITESPACE);
+   Point caret = _caret.getCaret(false);
+   pos_t oriX = caret.x;
+   pos_t endPos = _caret.position();
+   while (caret.x > 0) {
+      _caret.moveTo(caret.x - 1, caret.y);
+
+      text_c ch = _text->getChar(_caret);
+      if (ws.find(ch) == NOTFOUND_POS) {
+         _caret.moveTo(caret.x, caret.y);
+         break;
+      }
+      caret.x = _caret.column(false);
+   }
+   if (oriX > caret.x) {
+      _text->eraseLine(_caret, endPos - _caret.position());
+
+      changeStatus.textChanged = true;
+      status.pairingMode = false;
+   }
+}
+
 void DocumentView :: trim(DocumentChangeStatus& changeStatus)
 {
    int rowCount = _text->getRowCount();

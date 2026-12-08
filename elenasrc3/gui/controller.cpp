@@ -1,6 +1,6 @@
 //		E L E N A   P r o j e c t:  ELENA IDE
 //                     GUI Controller implementation File
-//                                             (C)2021-2025, by Aleksey Rakov
+//                                             (C)2021-2026, by Aleksey Rakov
 //---------------------------------------------------------------------------
 
 #include "controller.h"
@@ -208,6 +208,9 @@ bool TextViewController :: insertNewLine(TextViewModelBase* model)
       bool pairing = docView->isAutoPairing();
       docView->eraseSelection(status);
 
+      if (model->settings.smartSpaces) {
+         docView->trimLeft(status);
+      }
       auto lastPoint = docView->getCaret();
       docView->insertNewLine(status);
       if (pairing) {

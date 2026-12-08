@@ -96,6 +96,7 @@ namespace elena_lang
       EOLMode  eolMode;
       bool     tabUsing;
       int      tabSize;
+      bool     smartSpaces;
    };
 
    // --- TextViewBase ---
