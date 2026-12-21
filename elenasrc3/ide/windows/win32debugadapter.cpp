@@ -179,22 +179,42 @@ addr_t Win32DebugAdapter :: getStackItem(int index, disp_t offset)
    return _debugProcess.getStackItem(index, offset);
 }
 
-unsigned short Win32DebugAdapter :: getWORD(addr_t address)
-{
-   return _debugProcess.getWORD(address);
-}
-
-unsigned Win32DebugAdapter :: getDWORD(addr_t address)
-{
-   return _debugProcess.getDWORD(address);
-}
-
-char Win32DebugAdapter :: getBYTE(addr_t address)
+unsigned char Win32DebugAdapter :: getBYTE(addr_t address)
 {
    return _debugProcess.getBYTE(address);
 }
 
-unsigned long long Win32DebugAdapter :: getQWORD(addr_t address)
+char Win32DebugAdapter :: getSBYTE(addr_t address)
+{
+   return (char)_debugProcess.getBYTE(address);
+}
+
+short Win32DebugAdapter :: getSHORT(addr_t address)
+{
+   return (short)_debugProcess.getWORD(address);
+}
+
+unsigned short Win32DebugAdapter :: getUSHORT(addr_t address)
+{
+   return _debugProcess.getWORD(address);
+}
+
+int Win32DebugAdapter :: getINT(addr_t address)
+{
+   return (int)_debugProcess.getDWORD(address);
+}
+
+unsigned int Win32DebugAdapter :: getUINT(addr_t address)
+{
+   return _debugProcess.getDWORD(address);
+}
+
+long long Win32DebugAdapter :: getLONG(addr_t address)
+{
+   return (long long)_debugProcess.getQWORD(address);
+}
+
+unsigned long long Win32DebugAdapter :: getULONG(addr_t address)
 {
    return _debugProcess.getQWORD(address);
 }

@@ -598,22 +598,22 @@ void DebugController :: readObjectContent(ContextBrowserBase* watch, void* item,
    int type = flags & elDebugMask;
    switch (type) {
       case elDebugINT:
-         watch->populateINT(&context, _process->getDWORD(address));
+         watch->populateNumber(&context, _process, ContextBrowserBase::NumberType::INT);
          break;
       case elDebugUINT:
-         watch->populateUINT(&context, _process->getDWORD(address));
+         watch->populateNumber(&context, _process, ContextBrowserBase::NumberType::UINT);
          break;
       case elDebugLONG:
-         watch->populateLONG(&context, _process->getQWORD(address));
+         watch->populateNumber(&context, _process, ContextBrowserBase::NumberType::LONG);
          break;
       case elDebugULONG:
-         watch->populateULONG(&context, _process->getQWORD(address));
+         watch->populateNumber(&context, _process, ContextBrowserBase::NumberType::ULONG);
          break;
       case elDebugFLOAT64:
-         watch->populateFLOAT64(&context, _process->getFLOAT64(address));
+         watch->populateNumber(&context, _process, ContextBrowserBase::NumberType::FLOAT64);
          break;
       case elDebugFLOAT32:
-         watch->populateFLOAT32(&context, _process->getFLOAT32(address));
+         watch->populateNumber(&context, _process, ContextBrowserBase::NumberType::FLOAT32);
          break;
       case elDebugLiteral:
       {
@@ -637,13 +637,16 @@ void DebugController :: readObjectContent(ContextBrowserBase* watch, void* item,
          readObjectArray(watch, item, address, level, info);
          break;
       case elDebugDWORDS:
-         readIntArrayLocal(watch, item, address, "content", level);
+         readNumericArrayLocal(watch, item, address, "[content]", level, ContextBrowserBase::NumberType::INT);
          break;
       case elDebugBytes:
-         readByteArrayLocal(watch, item, address, "content", level);
+         readNumericArrayLocal(watch, item, address, "[content]", level, ContextBrowserBase::NumberType::BYTE);
          break;
       case elDebugFLOAT64S:
-         readRealArrayLocal(watch, item, address, "content", level);
+         readNumericArrayLocal(watch, item, address, "[content]", level, ContextBrowserBase::NumberType::FLOAT64);
+         break;
+      case elDebugFLOAT32S:
+         readNumericArrayLocal(watch, item, address, "[content]", level, ContextBrowserBase::NumberType::FLOAT32);
          break;
       default:
          readFields(watch, item, address, level, info);
@@ -683,168 +686,24 @@ void* DebugController :: readObject(ContextBrowserBase* watch, void* parent, add
    }
 }
 
-void* DebugController :: readByteArrayLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level)
+void* DebugController :: readNumericArrayLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level,
+   ContextBrowserBase::NumberType numericType)
 {
    if (level > 0) {
-      int length = _min(_process->getArrayLength(address), 100);
-
       WatchContext context = { parent, address };
-      void* item = watch->addOrUpdate(&context, name, "<bytearray>");
 
-      IdentifierString value;
-      for (int i = 0; i < length; i++) {
-         unsigned char b = _process->getBYTE(address + i);
-
-         value.copy("[");
-         value.appendInt(i);
-         value.append("]");
-
-         WatchContext context = { item, address + i };
-         watch->addOrUpdateBYTE(&context, *value, b);
-      }
-
+      void* item = watch->addOrUpdateNumberArray(&context, name, _process, numericType);
       return item;
    }
    else return nullptr;
 }
 
-void* DebugController :: readShortArrayLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level)
+void* DebugController :: readNumericLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level,
+   ContextBrowserBase::NumberType numericType)
 {
    if (level > 0) {
-      int length = _min(_process->getArrayLength(address) >> 1, 100);
-
       WatchContext context = { parent, address };
-      void* item = watch->addOrUpdate(&context, name, "<shortarray>");
-
-      IdentifierString value;
-      for (int i = 0; i < length; i++) {
-         unsigned short b = _process->getWORD(address + i * 2);
-
-         value.copy("[");
-         value.appendInt(i);
-         value.append("]");
-
-         WatchContext context = { item, address + i * 2};
-         watch->addOrUpdateWORD(&context, *value, b);
-      }
-
-      return item;
-   }
-   else return nullptr;
-}
-
-void* DebugController :: readIntArrayLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level)
-{
-   if (level > 0) {
-      size_t length = _min(_process->getArrayLength(address) >> 2, 100);
-
-      WatchContext context = { parent, address };
-      void* item = watch->addOrUpdate(&context, name, "<intarray>");
-
-      IdentifierString value;
-      for (size_t i = 0; i < length; i++) {
-         unsigned int b = _process->getDWORD(address + i * 4);
-
-         value.copy("[");
-         value.appendInt((int)i);
-         value.append("]");
-
-         WatchContext context = { item, address + i * 4};
-         watch->addOrUpdateDWORD(&context, *value, b);
-      }
-
-      return item;
-   }
-   else return nullptr;
-}
-
-void* DebugController :: readRealArrayLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level)
-{
-   if (level > 0) {
-      size_t length = _min(_process->getArrayLength(address) >> 3, 100);
-
-      WatchContext context = { parent, address };
-      void* item = watch->addOrUpdate(&context, name, "<realarray>");
-
-      IdentifierString value;
-      for (size_t i = 0; i < length; i++) {
-         double b = _process->getFLOAT64(address + i * 8);
-
-         value.copy("[");
-         value.appendInt((int)i);
-         value.append("]");
-
-         WatchContext context = { item, address + i * 8 };
-         watch->addOrUpdateFLOAT64(&context, *value, b);
-      }
-
-      return item;
-   }
-   else return nullptr;
-}
-
-void* DebugController :: readIntLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level)
-{
-   if (level > 0) {
-      int value = _process->getDWORD(address);
-
-      WatchContext context = { parent, address };
-      return watch->addOrUpdateDWORD(&context, name, value);
-   }
-   else return nullptr;
-}
-
-void* DebugController :: readUIntLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level)
-{
-   if (level > 0) {
-      unsigned int value = _process->getDWORD(address);
-
-      WatchContext context = { parent, address };
-      return watch->addOrUpdateUINT(&context, name, value);
-   }
-   else return nullptr;
-}
-
-void* DebugController :: readByteLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level)
-{
-   if (level > 0) {
-      unsigned int value = _process->getBYTE(address);
-
-      WatchContext context = { parent, address };
-      return watch->addOrUpdateDWORD(&context, name, value);
-   }
-   else return nullptr;
-}
-
-void* DebugController :: readShortLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level)
-{
-   if (level > 0) {
-      unsigned int value = _process->getWORD(address);
-
-      WatchContext context = { parent, address };
-      return watch->addOrUpdateDWORD(&context, name, value);
-   }
-   else return nullptr;
-}
-
-void* DebugController :: readLongLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level)
-{
-   if (level > 0) {
-      long long value = _process->getQWORD(address);
-
-      WatchContext context = { parent, address };
-      return watch->addOrUpdateQWORD(&context, name, value);
-   }
-   else return nullptr;
-}
-
-void* DebugController :: readRealLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level)
-{
-   if (level > 0) {
-      double value = _process->getFLOAT64(address);
-
-      WatchContext context = { parent, address };
-      return watch->addOrUpdateFLOAT64(&context, name, value);
+      return watch->addOrUpdateNumber(&context, name, _process, numericType);
    }
    else return nullptr;
 }
@@ -871,16 +730,16 @@ void* DebugController :: readFieldValue(ContextBrowserBase* watch, void* parent,
 {
    if (level > 0) {
       if (size == 4) {
-         return readUIntLocal(watch, parent, address, name, level);
+         return readNumericLocal(watch, parent, address, name, level, ContextBrowserBase::NumberType::UINT);
       }
       else if (size == 2) {
-         return readShortLocal(watch, parent, address, name, level);
+         return readNumericLocal(watch, parent, address, name, level, ContextBrowserBase::NumberType::SHORT);
       }
       else if (size == 1) {
-         return readByteLocal(watch, parent, address, name, level);
+         return readNumericLocal(watch, parent, address, name, level, ContextBrowserBase::NumberType::BYTE);
       }
       else if (size == 8) {
-         return readLongLocal(watch, parent, address, name, level);
+         return readNumericLocal(watch, parent, address, name, level, ContextBrowserBase::NumberType::LONG);
       }
       else {
          WatchContext context = { parent, address };
@@ -952,6 +811,9 @@ void DebugController :: readContext(ContextBrowserBase* watch, void* parentItem,
       IdentifierString className;
       DebugLineInfo* info = _provider.seekClassInfo(className, vmtAddress);
       if (info != nullptr) {
+         if (watch->checkItemCaption(parentItem, "[content]", false))
+            parentItem = watch->getParentItem(parentItem);
+
          readObjectContent(watch, parentItem, address, level, info, vmtAddress);
       }      
    }
@@ -1007,6 +869,37 @@ inline const char* getClassInfo(DebugLineInfo& frameInfo)
    else return nullptr;
 }
 
+inline ContextBrowserBase::NumberType defineDataFlagFromDebug(DebugSymbol symbol)
+{
+   switch (symbol) {
+      case DebugSymbol::FloatArrayParameter:
+         return ContextBrowserBase::NumberType::FLOAT32;
+      case DebugSymbol::RealArrayAddress:
+      case DebugSymbol::RealArrayParameter:
+      case DebugSymbol::RealLocalAddress:
+      case DebugSymbol::RealParameterAddress:
+         return ContextBrowserBase::NumberType::FLOAT64;
+      case DebugSymbol::IntArrayAddress:
+      case DebugSymbol::IntArrayParameter:
+      case DebugSymbol::IntLocalAddress:
+      case DebugSymbol::IntParameterAddress:
+         return ContextBrowserBase::NumberType::INT;
+      case DebugSymbol::UIntLocalAddress:
+         return ContextBrowserBase::NumberType::UINT;
+      case DebugSymbol::ShortArrayAddress:
+      case DebugSymbol::ShortArrayParameter:
+         return ContextBrowserBase::NumberType::SHORT;
+      case DebugSymbol::ByteArrayAddress:
+      case DebugSymbol::ByteArrayParameter:
+         return ContextBrowserBase::NumberType::BYTE;
+      case DebugSymbol::LongParameterAddress:
+      case DebugSymbol::LongLocalAddress:
+         return ContextBrowserBase::NumberType::LONG;
+      default:
+         return ContextBrowserBase::NumberType::INT;
+   }
+}
+
 void DebugController :: readAutoContext(ContextBrowserBase* watch, int level, WatchItems* refreshedItems)
 {
    if (_process->isStarted()) {
@@ -1023,68 +916,29 @@ void DebugController :: readAutoContext(ContextBrowserBase* watch, int level, Wa
                   (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
                break;
             case DebugSymbol::IntLocalAddress:
-               item = readIntLocal(watch, nullptr,
-                  _process->getStackItemAddress(getFPOffset(lineInfo[index].addresses.local.offset, _process->getDataOffset())),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
+            case DebugSymbol::LongLocalAddress:
             case DebugSymbol::UIntLocalAddress:
-               item = readUIntLocal(watch, nullptr,
+            case DebugSymbol::RealLocalAddress:
+               item = readNumericLocal(watch, nullptr,
                   _process->getStackItemAddress(getFPOffset(lineInfo[index].addresses.local.offset, _process->getDataOffset())),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
-            case DebugSymbol::ByteArrayAddress:
-               item = readByteArrayLocal(watch, nullptr,
-                  _process->getStackItemAddress(getFPOffset(lineInfo[index].addresses.local.offset, _process->getDataOffset())),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
-            case DebugSymbol::ByteArrayParameter:
-               item = readByteArrayLocal(watch, nullptr,
-                  _process->getStackItem(
-                     lineInfo[index].addresses.local.offset, -getFrameDisp(lineInfo[index + 1], _process->getDataOffset() * 2) - _process->getDataOffset()),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
-            case DebugSymbol::ShortArrayAddress:
-               item = readShortArrayLocal(watch, nullptr,
-                  _process->getStackItemAddress(getFPOffset(lineInfo[index].addresses.local.offset, _process->getDataOffset())),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
-            case DebugSymbol::ShortArrayParameter:
-               item = readShortArrayLocal(watch, nullptr,
-                  _process->getStackItem(
-                     lineInfo[index].addresses.local.offset, -getFrameDisp(lineInfo[index + 1], _process->getDataOffset() * 2) - _process->getDataOffset()),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
-            case DebugSymbol::IntArrayAddress:
-               item = readIntArrayLocal(watch, nullptr,
-                  _process->getStackItemAddress(getFPOffset(lineInfo[index].addresses.local.offset, _process->getDataOffset())),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
+                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1, defineDataFlagFromDebug(lineInfo[index].symbol));
                break;
             case DebugSymbol::RealArrayAddress:
-               item = readRealArrayLocal(watch, nullptr,
+            case DebugSymbol::IntArrayAddress:
+            case DebugSymbol::ShortArrayAddress:
+            case DebugSymbol::ByteArrayAddress:
+               item = readNumericArrayLocal(watch, nullptr,
                   _process->getStackItemAddress(getFPOffset(lineInfo[index].addresses.local.offset, _process->getDataOffset())),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
+                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1, defineDataFlagFromDebug(lineInfo[index].symbol));
+               break;            
             case DebugSymbol::IntArrayParameter:
-               item = readIntArrayLocal(watch, nullptr,
-                  _process->getStackItem(
-                     lineInfo[index].addresses.local.offset, -getFrameDisp(lineInfo[index + 1], _process->getDataOffset() * 2) - _process->getDataOffset()),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
             case DebugSymbol::RealArrayParameter:
-               item = readRealArrayLocal(watch, nullptr,
+            case DebugSymbol::ShortArrayParameter:
+            case DebugSymbol::ByteArrayParameter:
+               item = readNumericArrayLocal(watch, nullptr,
                   _process->getStackItem(
                      lineInfo[index].addresses.local.offset, -getFrameDisp(lineInfo[index + 1], _process->getDataOffset() * 2) - _process->getDataOffset()),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
-            case DebugSymbol::LongLocalAddress:
-               item = readLongLocal(watch, nullptr,
-                  _process->getStackItemAddress(getFPOffset(lineInfo[index].addresses.local.offset, _process->getDataOffset())),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
-            case DebugSymbol::RealLocalAddress:
-               item = readRealLocal(watch, nullptr,
-                  _process->getStackItemAddress(getFPOffset(lineInfo[index].addresses.local.offset, _process->getDataOffset())),
-                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
+                  (const char*)lineInfo[index].addresses.local.nameRef, level - 1, defineDataFlagFromDebug(lineInfo[index].symbol));
                break;
             case DebugSymbol::Parameter:
                item = readObject(watch, nullptr,
@@ -1093,22 +947,12 @@ void DebugController :: readAutoContext(ContextBrowserBase* watch, int level, Wa
                   (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
                break;
             case DebugSymbol::IntParameterAddress:
-               item = readIntLocal(watch, nullptr,
-                  _process->getStackItem(
-                     lineInfo[index].addresses.local.offset, -getFrameDisp(lineInfo[index + 1], _process->getDataOffset() * 2) - _process->getDataOffset()),
-                     (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
             case DebugSymbol::LongParameterAddress:
-               item = readLongLocal(watch, nullptr,
-                  _process->getStackItem(
-                     lineInfo[index].addresses.local.offset, -getFrameDisp(lineInfo[index + 1], _process->getDataOffset() * 2) - _process->getDataOffset()),
-                     (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
-               break;
             case DebugSymbol::RealParameterAddress:
-               item = readRealLocal(watch, nullptr,
+               item = readNumericLocal(watch, nullptr,
                   _process->getStackItem(
                      lineInfo[index].addresses.local.offset, -getFrameDisp(lineInfo[index + 1], _process->getDataOffset() * 2) - _process->getDataOffset()),
-                     (const char*)lineInfo[index].addresses.local.nameRef, level - 1);
+                     (const char*)lineInfo[index].addresses.local.nameRef, level - 1, defineDataFlagFromDebug(lineInfo[index].symbol));
                break;
             case DebugSymbol::ParameterAddress:
             {

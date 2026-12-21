@@ -188,11 +188,11 @@ namespace elena_lang
    constexpr ref_t elDebugArray        = 0x00090000;
    constexpr ref_t elDebugFLOAT64S     = 0x000A0000;
    constexpr ref_t elDebugBytes        = 0x000B0000;
-
    constexpr ref_t elProxy             = 0x000C0000;
    constexpr ref_t elInterface         = 0x000D0000;
    constexpr ref_t elWeakInterface     = 0x000E0000;
    constexpr ref_t elDebugFLOAT32      = 0x000F0000;
+   constexpr ref_t elDebugFLOAT32S     = 0x00100000;
 
    // === Global Attributes Types ===
    constexpr auto GA_REFERENCE = 0x1000;
@@ -298,6 +298,7 @@ namespace elena_lang
       ShortArrayParameter  = 0x0207,
       IntArrayParameter    = 0x0208,
       RealArrayParameter   = 0x0209,
+      FloatArrayParameter  = 0x020A,
 
       FrameInfo            = 0x0301,
       ParameterInfo        = 0x0302,

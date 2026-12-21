@@ -1061,7 +1061,7 @@ void DocumentView :: trimLeft(DocumentChangeStatus& changeStatus)
 {
    text_str ws(WHITESPACE);
    Point caret = _caret.getCaret(false);
-   pos_t oriX = caret.x;
+   int oriX = caret.x;
    pos_t endPos = _caret.position();
    while (caret.x > 0) {
       _caret.moveTo(caret.x - 1, caret.y);

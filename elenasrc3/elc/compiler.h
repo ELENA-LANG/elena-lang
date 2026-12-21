@@ -393,7 +393,8 @@ namespace elena_lang
       void addByteArrayItem(ref_t dictionaryRef, int value);
       void addWordArrayItem(ref_t dictionaryRef, int value);
       void addLongArrayItem(ref_t dictionaryRef, long long value);
-      void addFloatArrayItem(ref_t dictionaryRef, double value);
+      void addFloat64ArrayItem(ref_t dictionaryRef, double value);
+      void addFloat32ArrayItem(ref_t dictionaryRef, float value);
       void addMssgNameArrayItem(ref_t dictionaryRef, ref_t constRef);
 
       bool evalDictionaryOp(ref_t operator_id, ArgumentsInfo& args);

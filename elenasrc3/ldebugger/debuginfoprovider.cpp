@@ -191,6 +191,7 @@ bool DebugInfoProviderBase :: loadSymbol(ustr_t reference, StreamReader& address
          case DebugSymbol::ShortArrayParameter:
          case DebugSymbol::IntArrayParameter:
          case DebugSymbol::RealArrayParameter:
+         case DebugSymbol::FloatArrayParameter:
             // replace field name reference with the name
             stringReader.seek((pos_t)info.addresses.local.nameRef);
 

@@ -1,11 +1,17 @@
 // constants
+public const int GL_FLOAT               = 1406h;
 public const int GL_VERSION             = 1F02h;
 public const int GL_EXTENSIONS          = 1F03h;
 public const int GL_NUM_EXTENSIONS      = 821Dh;
+public const int GL_ARRAY_BUFFER        = 8892h;
+public const int GL_STATIC_DRAW         = 88E4h;
+
 public const int GL_COLOR_BUFFER_BIT    = 00004000h;
 
 public const int GL_FALSE               = 0;
 public const int GL_TRUE                = 1;
+
+public const int GL_TRIANGLES           = 4;
 
 public const int WGL_DRAW_TO_WINDOW_ARB    = 2001h;
 public const int WGL_ACCELERATION_ARB      = 2003h;

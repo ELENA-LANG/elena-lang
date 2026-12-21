@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 //		E L E N A   P r o j e c t:  ELENA IDE
 //                     WinAPI TreeView Implementation File
-//                                             (C)2021-2024, by Aleksey Rakov
+//                                             (C)2021-2026, by Aleksey Rakov
 //---------------------------------------------------------------------------
 
 #include "idecommon.h"
@@ -91,6 +91,11 @@ TreeViewItem TreeView :: getCurrent()
 TreeViewItem TreeView :: getChild(TreeViewItem parent)
 {
    return TreeView_GetChild(_handle, parent);
+}
+
+TreeViewItem TreeView :: getParent(TreeViewItem child)
+{
+   return TreeView_GetParent(_handle, child);
 }
 
 TreeViewItem TreeView :: getNext(TreeViewItem item)

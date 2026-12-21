@@ -47,7 +47,7 @@ static inline bool testMethodHint(ref_t hint, MethodHint mask)
 
 typedef CompilerLogic::Op Op;
 
-constexpr auto OperationLength = 239;
+constexpr auto OperationLength = 242;
 constexpr Op Operations[OperationLength] =
 {
    {
@@ -687,6 +687,16 @@ constexpr Op Operations[OperationLength] =
    },
    {
       SET_INDEXER_OPERATOR_ID, BuildKey::BinaryArrayOp, V_FLOAT64ARRAY, V_ELEMENT, V_INT32, 0
+   },
+   {
+      LEN_OPERATOR_ID, BuildKey::BinaryArraySOp, V_FLOAT32ARRAY, 0, 0, V_INT32
+   },
+   {
+      // NOTE : the output should be in the stack, aligned to the 4 / 8 bytes
+      INDEX_OPERATOR_ID, BuildKey::BinaryArrayOp, V_FLOAT32ARRAY, V_INT32, 0, V_ELEMENT
+   },
+   {
+      SET_INDEXER_OPERATOR_ID, BuildKey::BinaryArrayOp, V_FLOAT32ARRAY, V_ELEMENT, V_INT32, 0
    },
    {
       INDEX_OPERATOR_ID, BuildKey::BinaryArrayOp, V_BINARYARRAY, V_INT32, 0, V_ELEMENT
@@ -1720,6 +1730,9 @@ void CompilerLogic :: tweakClassFlags(ModuleScopeBase& scope, ref_t classRef, Cl
          case V_FLOAT64ARRAY:
             info.header.flags |= elDebugFLOAT64S;
             break;
+         case V_FLOAT32ARRAY:
+            info.header.flags |= elDebugFLOAT32S;
+            break;
          default:
             break;
       }
@@ -1764,6 +1777,9 @@ void CompilerLogic :: tweakClassFlags(ModuleScopeBase& scope, ref_t classRef, Cl
             break;
          case V_FLOAT64ARRAY:
             info.header.flags |= elDebugFLOAT64S;
+            break;
+         case V_FLOAT32ARRAY:
+            info.header.flags |= elDebugFLOAT32S;
             break;
          default:
             break;
@@ -2049,6 +2065,11 @@ bool CompilerLogic :: defineClassInfo(ModuleScopeBase& scope, ClassInfo& info, r
          info.header.flags = elDebugFLOAT64S | elStructureRole | elDynamicRole | elWrapper;
          info.size = -8;
          break;
+      case V_FLOAT32ARRAY:
+         info.header.parentRef = scope.buildins.superReference;
+         info.header.flags = elDebugFLOAT32S | elStructureRole | elDynamicRole | elWrapper;
+         info.size = -4;
+         break;
       case V_BINARYARRAY:
          info.header.parentRef = scope.buildins.superReference;
          info.header.flags = /*elDebugBytes | */elStructureRole | elDynamicRole | elWrapper;
@@ -2138,6 +2159,9 @@ ref_t CompilerLogic :: definePrimitiveArray(ModuleScopeBase& scope, ref_t elemen
 
       if (isCompatible(scope, { V_FLOAT64 }, { elementRef }, CompatibleMode::IgnoreNils) && info.size == 8)
          return V_FLOAT64ARRAY;
+
+      if (isCompatible(scope, { V_FLOAT32 }, { elementRef }, CompatibleMode::IgnoreNils) && info.size == 4)
+         return V_FLOAT32ARRAY;
 
       return V_BINARYARRAY;
    }

@@ -635,6 +635,7 @@ namespace elena_lang
    constexpr auto V_FUNC_PTR64            = 0x8000002Bu;
    constexpr auto V_WINAPI_FUNC_PTR32     = 0x8000002Cu;
    constexpr auto V_FLOAT32               = 0x8000002Du;
+   constexpr auto V_FLOAT32ARRAY          = 0x8000002Eu;
 
    /// built-in variables / types / namespaces
    constexpr auto V_SELF_VAR              = 0x80000081u;

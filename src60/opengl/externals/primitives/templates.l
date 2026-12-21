@@ -14,6 +14,14 @@ public template wgl_func<T>(params member)::
       func := extern KERNEL32.GetProcAddress(lib_ptr, func_name);
    }
 
+   constructor load(WGLGetProcAddress get_proc, handle lib_ptr, string func_name)
+   {
+      func := get_proc(func_name);
+      if (isUnassigned()) {
+         func := extern KERNEL32.GetProcAddress(lib_ptr, func_name);
+      }
+   }
+
    T function(
 #for(member) 
       member
@@ -48,6 +56,14 @@ public template wgl_func(params member)::
    constructor loadDirectly(handle lib_ptr, string func_name) 
    {
       func := extern KERNEL32.GetProcAddress(lib_ptr, func_name);
+   }
+
+   constructor load(WGLGetProcAddress get_proc, handle lib_ptr, string func_name)
+   {
+      func := get_proc(func_name);
+      if (isUnassigned()) {
+         func := extern KERNEL32.GetProcAddress(lib_ptr, func_name);
+      }
    }
 
    function(

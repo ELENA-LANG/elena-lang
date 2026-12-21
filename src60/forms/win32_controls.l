@@ -247,6 +247,17 @@ public abstract class BaseWinContainer : BaseWinControl
          _controls[i].close()
       }
    }
+
+   get Region InnerRegion()
+   {
+      if:not:nil(_handle) {
+         RECT rc := _handle.getClientRect();
+
+         ^ $(rc.Left, rc.Top, rc.Width, rc.Height)
+      };
+
+      ^ _region;
+   }
 }
 
 // --- Label ---

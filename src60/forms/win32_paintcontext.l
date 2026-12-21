@@ -6,12 +6,12 @@ import system'runtime;
 
 public interface IOGLController
 {
-   abstract load(HDC dc);
+   abstract load(HDC dc, int width, int height);
 }
 
 singleton DummyController : IOGLController
 {
-   load(HDC dc) {}
+   load(HDC dc, int width, int height) {}
 }
 
 // --- PaintContext ---
@@ -80,7 +80,8 @@ public sealed class OGLContext : BaseWinControl, interface<IControl>
                         parent,
                         CurrentInstance,
                         paramPtr);
-                        
-      _controller.load(_handle.HDC);
+
+      RECT rc := _handle.getClientRect();
+      _controller.load(_handle.HDC, rc.Width, rc.Height);
    }
 }

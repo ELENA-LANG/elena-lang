@@ -133,6 +133,14 @@ public sealed struct Region //: BaseValue
       _height := 0;
    }
     
+   constructor(int x, int y, int width, int height)
+   {
+      _x := x;
+      _y := y;
+      _width := width;
+      _height := height;
+   }
+    
    int X
    {
       get()

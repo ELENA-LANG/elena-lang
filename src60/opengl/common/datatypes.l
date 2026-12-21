@@ -19,3 +19,41 @@ public const struct OVec4
       
    }   
 }
+
+// --- OVertexBufferData ---
+
+public const struct OVertexBufferData
+{
+   pointer VerticesList : rprop(verticesList);
+   int    VertexSize    : rprop(vertexSize);
+   int    ListSize      : rprop(listSize);
+
+   constructor new(const float[] list, int size)
+   {
+      verticesList := list;
+      vertexSize := (:sizeof float) * size;
+      listSize := size;
+   }
+}
+
+// --- OVertexArrayObject ---
+
+public const class OVertexArrayObject
+{
+   IGLVertexArray       VertexArray       : rprop(vertexArray);
+   OVertexBufferData    VertexBufferData  : rprop(vertexBufferData);
+
+   int VertexBufferSize
+      = VertexBufferData.ListSize;
+
+   constructor new(IGLVertexArray array, OVertexBufferData data)
+   {
+      vertexArray := array;
+      vertexBufferData := data
+   }
+
+   free()
+   {
+      vertexArray.free();
+   }
+}

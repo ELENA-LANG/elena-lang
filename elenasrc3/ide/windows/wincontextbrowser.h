@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 //		E L E N A   P r o j e c t:  ELENA IDE
 //                     WinAPI IDE Debug Context Browser Header File
-//                                             (C)2022-2024, by Aleksey Rakov
+//                                             (C)2022-2026, by Aleksey Rakov
 //---------------------------------------------------------------------------
 
 #ifndef WINCONTEXTBROWSER_H
@@ -31,6 +31,9 @@ namespace elena_lang
 
    public:
       HWND createControl(HINSTANCE instance, ControlBase* owner) override;
+
+      bool checkItemCaption(void* item, ustr_t name, bool exactMatch) override;
+      void* getParentItem(void* item) override;
 
       void onItemExpand(TreeViewItem item) override;
 

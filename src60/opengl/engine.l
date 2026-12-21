@@ -38,7 +38,10 @@ public class OpenGLEngine : interface<IOpenGLEngine>
    
    IGLCanvas Canvas
       = _canvas ?? _canvas := _gladLibrary.newCanvas();
-   
+
+   OVertexArrayObject createVertexArrayObject(OVertexBufferData data)
+      = OVertexArrayObject.new(_gladLibrary.newVertexArray(data), data);
+
    bool IsInitialized
       = _initialized;
    

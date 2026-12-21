@@ -4088,6 +4088,9 @@ void ByteCodeWriter :: saveArgumentsInfo(/*CommandTape& tape, */BuildNode node, 
          case BuildKey::RealArrayParameter:
             saveParameterDebugSymbol(DebugSymbol::RealArrayParameter, current.findChild(BuildKey::StackIndex).arg.value, current.identifier(), tapeScope);
             break;
+         case BuildKey::FloatArrayParameter:
+            saveParameterDebugSymbol(DebugSymbol::FloatArrayParameter, current.findChild(BuildKey::StackIndex).arg.value, current.identifier(), tapeScope);
+            break;
          case BuildKey::InlineField:
             saveInlineFieldDebugSymbol(DebugSymbol::InlineField, current.findChild(BuildKey::StackIndex).arg.value, current.arg.value, tapeScope);
             break;

@@ -78,7 +78,6 @@ inline void formatCaption(WideMessage& retVal, ustr_t name, ustr_t className, ad
       retVal.appendUstr(" = {");
       retVal.appendUstr(className);
       retVal.appendUstr("}");
-
    }
 }
 
@@ -191,5 +190,23 @@ void ContextBrowser :: refreshCurrentNode()
       _browseInvoker(_notifier, 0, 0);
    }
    else _browseInvoker(_notifier, (size_t)current, getParam(current));
+}
+
+bool ContextBrowser :: checkItemCaption(void* item, ustr_t value, bool exactMatch)
+{
+   String<text_c, CAPTION_LEN> caption;
+   size_t len = readCaption((TreeViewItem)item, (wchar_t*)caption.str(), CAPTION_LEN);
+
+   WideMessage wideValue(value);
+
+   if (exactMatch) {
+      return (*wideValue).compare(caption.str());
+   }
+   else return wstr_t(caption.str()).startsWith(*wideValue);
+}
+
+void* ContextBrowser :: getParentItem(void* item)
+{
+   return item != nullptr ? getParent((TreeViewItem)item) : nullptr;
 }
 

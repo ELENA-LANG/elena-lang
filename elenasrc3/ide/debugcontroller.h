@@ -2,7 +2,7 @@
 //		E L E N A   P r o j e c t:  ELENA Engine
 //
 //		This file contains the DebugController class and its helpers header
-//                                             (C)2021-2025, by Aleksey Rakov
+//                                             (C)2021-2026, by Aleksey Rakov
 //---------------------------------------------------------------------------
 
 #ifndef DEBUGCONTROLLER_H
@@ -199,16 +199,10 @@ namespace elena_lang
       void* readInlineField(ContextBrowserBase* watch, void* parent, addr_t address, int index, int level);
       void* readObject(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level, ustr_t className = nullptr, addr_t vmtAddress = 0);
       void* readFieldValue(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level, int size, ustr_t className = nullptr);
-      void* readByteLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level);
-      void* readShortLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level);
-      void* readIntLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level);
-      void* readUIntLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level);
-      void* readLongLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level);
-      void* readRealLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level);
-      void* readByteArrayLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level);
-      void* readShortArrayLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level);
-      void* readIntArrayLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level);
-      void* readRealArrayLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level);
+      void* readNumericLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level,
+         ContextBrowserBase::NumberType numericType);
+      void* readNumericArrayLocal(ContextBrowserBase* watch, void* parent, addr_t address, ustr_t name, int level,
+         ContextBrowserBase::NumberType numericType);
 
       void autoStepOver();
 

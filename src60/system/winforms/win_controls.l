@@ -68,6 +68,14 @@ public sealed const struct WindowHandle
       extern USER32.SetWindowPos(_handle, 0, x, y, cx, cy, flags)
    }
 
+   RECT getClientRect()
+   {
+      RECT rc := default;
+      extern USER32.GetClientRect(_handle, rc);
+
+      ^ rc;
+   }
+
    setCaption(wide s)
    {
       extern USER32.SendMessageW(_handle, WM_SETTEXT, 0, s)

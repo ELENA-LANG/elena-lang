@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 //		E L E N A   P r o j e c t:  ELENA IDE
 //                     WinAPI TreeView Header File
-//                                             (C)2021-2024, by Aleksey Rakov
+//                                             (C)2021-2026, by Aleksey Rakov
 //---------------------------------------------------------------------------
 
 #ifndef WINTREEVIEW_H
@@ -46,6 +46,7 @@ namespace elena_lang
       void collapse(TreeViewItem item);
 
       TreeViewItem getCurrent();
+      TreeViewItem getParent(TreeViewItem child);
       TreeViewItem getChild(TreeViewItem parent);
       TreeViewItem getNext(TreeViewItem item);
 

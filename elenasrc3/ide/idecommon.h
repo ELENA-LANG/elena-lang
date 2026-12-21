@@ -198,8 +198,40 @@ namespace elena_lang
 
    typedef CachedList<void*, 20> WatchItems;
 
+   class ContextSourceBase
+   {
+   public:
+      virtual size_t getArrayLength(addr_t address) = 0;
+
+      virtual unsigned char  getBYTE(addr_t address) = 0;
+      virtual char           getSBYTE(addr_t address) = 0;
+      virtual short          getSHORT(addr_t address) = 0;
+      virtual unsigned short getUSHORT(addr_t address) = 0;
+      virtual int            getINT(addr_t address) = 0;
+      virtual unsigned int   getUINT(addr_t address) = 0;
+      virtual long long      getLONG(addr_t address) = 0;
+      virtual unsigned long long getULONG(addr_t address) = 0;
+      virtual double        getFLOAT64(addr_t address) = 0;
+      virtual float         getFLOAT32(addr_t address) = 0;
+   };
+
    class ContextBrowserBase
    {
+   public:
+      enum class NumberType
+      {
+         BYTE,
+         SBYTE,
+         SHORT,
+         USHORT,
+         INT,
+         UINT,
+         LONG,
+         ULONG,
+         FLOAT64,
+         FLOAT32,
+      };
+
    protected:
       ContextBrowserModel* _model;
 
@@ -210,7 +242,14 @@ namespace elena_lang
       virtual void clearNode(void* item) = 0;
       virtual void populateNode(void* item, ustr_t value) = 0;
 
+      void readNumber(ContextSourceBase* source, addr_t address, NumberType type, IdentifierString& value);
+
+      size_t getArrayLength(ContextSourceBase* source, addr_t address, NumberType type);
+
    public:
+      virtual bool checkItemCaption(void* item, ustr_t name, bool exactMatch) = 0;
+      virtual void* getParentItem(void* item) = 0;
+
       virtual void clearRootNode() = 0;
       virtual void expandRootNode() = 0;
 
@@ -219,22 +258,15 @@ namespace elena_lang
       virtual void refreshCurrentNode() = 0;
 
       virtual void* addOrUpdate(WatchContext* root, ustr_t name, ustr_t className);
-      virtual void* addOrUpdateBYTE(WatchContext* root, ustr_t name, int value);
-      virtual void* addOrUpdateWORD(WatchContext* root, ustr_t name, short value);
-      virtual void* addOrUpdateDWORD(WatchContext* root, ustr_t name, int value);
-      virtual void* addOrUpdateUINT(WatchContext* root, ustr_t name, int value);
-      virtual void* addOrUpdateQWORD(WatchContext* root, ustr_t name, long long value);
-      virtual void* addOrUpdateFLOAT64(WatchContext* root, ustr_t name, double value);
+
+      virtual void* addOrUpdateNumber(WatchContext* context, ustr_t variableName, ContextSourceBase* source, NumberType type);
+      virtual void* addOrUpdateNumberArray(WatchContext* context, ustr_t variableName, ContextSourceBase* source, NumberType type);
+      virtual void populateNumber(WatchContext* context, ContextSourceBase* source, NumberType type);
+
+      virtual void populateValue(WatchContext* context, const char* value);
 
       virtual void removeUnused(WatchItems& refreshedItems) = 0;
 
-      virtual void populateWORD(WatchContext* root, unsigned short value);
-      virtual void populateINT(WatchContext* root, int value);
-      virtual void populateUINT(WatchContext* root, unsigned int value);
-      virtual void populateLONG(WatchContext* root, long long value);
-      virtual void populateULONG(WatchContext* root, unsigned long long value);
-      virtual void populateFLOAT64(WatchContext* root, double value);
-      virtual void populateFLOAT32(WatchContext* root, float value);
       virtual void populateString(WatchContext* root, const char* value);
       virtual void populateWideString(WatchContext* root, const wide_c* value);
 
@@ -320,7 +352,7 @@ namespace elena_lang
    };
 
    // --- DebugProcessBase ---
-   class IDEDebugProcessBase : public DebugProcessBase
+   class IDEDebugProcessBase : public DebugProcessBase, public ContextSourceBase
    {
    public:
       virtual bool startThread(DebugControllerBase* controller) = 0;
@@ -371,15 +403,6 @@ namespace elena_lang
 
       virtual addr_t getClassVMT(addr_t address) = 0;
       virtual ref_t getClassFlags(addr_t vmtAddress) = 0;
-
-      virtual size_t getArrayLength(addr_t address) = 0;
-
-      virtual char getBYTE(addr_t address) = 0;
-      virtual unsigned short getWORD(addr_t address) = 0;
-      virtual unsigned int getDWORD(addr_t address) = 0;
-      virtual unsigned long long getQWORD(addr_t address) = 0;
-      virtual double getFLOAT64(addr_t address) = 0;
-      virtual float getFLOAT32(addr_t address) = 0;
 
       virtual void addBreakpoint(addr_t address) = 0;
       virtual void removeBreakpoint(addr_t address) = 0;

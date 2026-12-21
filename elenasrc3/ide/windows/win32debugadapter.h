@@ -122,10 +122,15 @@ namespace elena_lang
       addr_t getIP() override;
 
       //addr_t getMemoryPtr(addr_t address) override;
-      char getBYTE(addr_t address) override;
-      unsigned short getWORD(addr_t address) override;
-      unsigned getDWORD(addr_t address) override;
-      unsigned long long getQWORD(addr_t address) override;
+      unsigned char getBYTE(addr_t address) override;
+      char getSBYTE(addr_t address) override;
+      short getSHORT(addr_t address) override;
+      unsigned short getUSHORT(addr_t address) override;
+      int getINT(addr_t address) override;
+      unsigned int getUINT(addr_t address) override;      
+      long long getLONG(addr_t address) override;
+      unsigned long long getULONG(addr_t address) override;
+
       double getFLOAT64(addr_t address) override;
       float getFLOAT32(addr_t address) override;
 

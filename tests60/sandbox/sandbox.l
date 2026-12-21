@@ -1,19 +1,16 @@
 import extensions;
 
-singleton Context
+singleton Helper
 {
-   bool empty()
-      = true;
-
-   peek()
+   test(UnsafePointer<uint> pn)
    {
-      NotSupportedException.raise()
+      uint r := *pn;
    }
 }
 
 public Program()
 {
-   if(!Context.empty() && Context.peek() == 2) {
-      Console.writeLine("Works!")
-   }
+   uint n := 3;
+
+   Helper.test(&n);
 }

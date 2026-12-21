@@ -9,6 +9,7 @@ In development:
   --------------------------------------
   * backlog
   ======================================   
+  - allow: <> :sizeof float * size </>
   - fix : auto collection := $["Hello", "World"];
   - field getter -> direct for sealed method (MSG.Code)
   - support uint64
@@ -34,12 +35,17 @@ In development:
   - auto s := "Привет"; Console.printLine(s[1]); // <-- an exception is expected   
   - Static decorator (mixin inheritance)
   - Array<T> must support Enumerable interface as well
+  - project option, skip the file for the provided platform
   - two build mode - full build / build only if the source is outaged
   --------------------------------------
   * ide
   -------------------------------------- 
   - ctrl+s - save all
+  - ide : go to source
+  - smart spaces : on delete
+  - smart spaces (for auto append - either do not fill with spaces, only virtual ones, or remove them on up / down)
   - f4 on the same line, keep the debugger on the same line, in reality it should go further
+  - fix call stack
   ====================================== 
   * doc
   ====================================== 
@@ -51,10 +57,18 @@ In development:
   - check why it is not possible to provide factory adapter directly in xscript
   - stage 1b : run-time script 
   ---------------------------------------
-  * current : opengl : #735
+  * opengl : #735
   ====================================== 
+  - check why glGenBuffers returns INVALID_OPERATION error
+  - glBindVertexArray -> need uint
+  - opengl : check m_vertexBufferId & m_vertexArrayObjectId (must be uint) must be 1
+  - drawing triangle : debug
   - second stage
   ---------------------------------------
+  * current : backlog
+  ====================================== 
+  ---------------------------------------
+
 
   === Iteration 48 (lang features; api refactoring; #880(compile in run-time)) ===
   * new version 7.0.3

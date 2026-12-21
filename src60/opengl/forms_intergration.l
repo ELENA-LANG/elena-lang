@@ -28,7 +28,7 @@ public sealed class OpenGLDisplay : interface<IOGLController>
    OGLContext    _paintContext;
    HDC           _dc;
    HGLRC         _context;
-   
+
    private initGL(HDC dc)
    {
       PIXELFORMATDESCRIPTOR pfd := default;
@@ -94,13 +94,15 @@ public sealed class OpenGLDisplay : interface<IOGLController>
       _context.makeCurrent(dc);
    }
 
-   load(HDC dc)
+   load(HDC dc, int width, int height)
    {
       _dc := dc;
       _engine.WGL.setPixelFormat(dc, pixelFormatAttributes);
       _context := _engine.WGL.createContext(dc, openGLAttributes);
       
       makeCurrent(dc);
+
+      _engine.GL.setViewport(width, height);
    }
 
    free()

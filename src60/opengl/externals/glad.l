@@ -6,7 +6,7 @@ import system'routines;
 import opengl'common;
 import opengl'externals'primitives;
 
-use GLFUNC_GLuint__VOID                                                       = GLFUNC_int_VOID;
+use GLFUNC_GLuint__VOID                                                       = GLFUNC_int__VOID;
 
 use GLFUNC_GLintptr                                                           = GLFUNC_intptr;
 use GLFUNC_GLbitfield                                                         = GLFUNC_int;
@@ -29,7 +29,8 @@ use GLFUNC_GLenum__GLenum                                                     = 
 use GLFUNC_GLuint__GLenum                                                     = GLFUNC_int__int;
 use GLFUNC_GLint__GLenum                                                      = GLFUNC_int__int;
 
-use GLsizei_ptr                                                               = GLint_ptr;
+use GLsizei_ptr                                                               = GLint_ptr;  // !! is it used?
+use GLsizei_uintptr                                                           = GLint_uintptr;
 use GLenum_intptr                                                             = GLint_intptr;
 use GLuint_GLenum                                                             = GLint_int;
 use GLfloat_GLfloat                                                           = GLint_int;
@@ -343,7 +344,7 @@ use GLReadBufferPTR        = GLFUNC_GLenum;
 use GLReadPixelsPTR        = GLint_GLint_GLsizei_GLsizei_GLenum_GLenum_ptr;
 use GLGetBooleanvPTR       = GLenum_ptr;
 use GLGetDoublevPTR        = GLenum_ptr;
-use GLGetErrorPTR          = GLFUNC_VOID;
+use GLGetErrorPTR          = GLFUNC_int__VOID;
 use GLGetFloatvPTR         = GLenum_ptr;
 use GLGetIntegervPTR       = GLenum_intptr;
 //internal struct GLGetStringPTR         : extern_winapi_func<pointer>(GLenum name);
@@ -757,7 +758,7 @@ use GLGetQueryObjectivPTR      = GLuint_GLenum_ptr;
 use GLGetQueryObjectuivPTR     = GLuint_GLenum_ptr;
 use GLBindBufferPTR            = GLenum_GLuint;
 use GLDeleteBuffersPTR         = GLsizei_ptr;
-use GLGenBuffersPTR            = GLsizei_ptr;
+use GLGenBuffersPTR            = GLsizei_uintptr;
 use GLIsBufferPTR              = GLFUNC_GLboolean__GLuint;
 use GLBufferDataPTR            = GLenum_GLsizeiptr_ptr_GLenum;
 use GLBufferSubDataPTR         = GLenum_GLintptr_GLsizeiptr_ptr;
@@ -1504,7 +1505,7 @@ public struct GLAD_Wrapper
    GLShaderSourcePTR          glShaderSource;
    GLUseProgramPTR            glUseProgram;
    GLValidateProgramPTR       glValidateProgram;   
-   GLVertexAttribPointerPTR   glVertexAttribPointer;   
+   GLVertexAttribPointerPTR   glVertexAttribPointer;
    GLVertexAttribP1uiPTR      glVertexAttribP1ui;
    GLVertexAttribP1uivPTR     glVertexAttribP1uiv;
    GLVertexAttribP2uiPTR      glVertexAttribP2ui;
@@ -1990,10 +1991,10 @@ public struct GLAD_Wrapper
          ^ self
       };
       
-      glDrawRangeElements := GLDrawRangeElementsPTR.loadDirectly(libGL, "glDrawRangeElements");
-      glTexImage3D := GLTexImage3DPTR.loadDirectly(libGL, "glTexImage3D");
-      glTexSubImage3D := GLTexSubImage3DPTR.loadDirectly(libGL, "glTexSubImage3D");
-      glCopyTexSubImage3D := GLCopyTexSubImage3DPTR.loadDirectly(libGL, "glCopyTexSubImage3D");
+      glDrawRangeElements := GLDrawRangeElementsPTR.load(get_proc, "glDrawRangeElements");
+      glTexImage3D := GLTexImage3DPTR.load(get_proc, "glTexImage3D");
+      glTexSubImage3D := GLTexSubImage3DPTR.load(get_proc, "glTexSubImage3D");
+      glCopyTexSubImage3D := GLCopyTexSubImage3DPTR.load(get_proc, "glCopyTexSubImage3D");
    }
       
    private load_GL_VERSION_1_3(GLAD_Config config)
@@ -2002,16 +2003,16 @@ public struct GLAD_Wrapper
          ^ self
       };
       
-      glActiveTexture := GLActiveTexturePTR.loadDirectly(libGL, "glActiveTexture");
-      glSampleCoverage := GLSampleCoveragePTR.loadDirectly(libGL, "glSampleCoverage");
-      glCompressedTexImage3D := GLCompressedTexImage3DPTR.loadDirectly(libGL, "glCompressedTexImage3D");
-      glCompressedTexImage2D := GLCompressedTexImage2DPTR.loadDirectly(libGL, "glCompressedTexImage2D");
-      glCompressedTexImage1D := GLCompressedTexImage1DPTR.loadDirectly(libGL, "glCompressedTexImage1D");
-      glCompressedTexSubImage3D := GLCompressedTexSubImage3DPTR.loadDirectly(libGL, "glCompressedTexSubImage3D");
-      glCompressedTexSubImage2D := GLCompressedTexSubImage2DPTR.loadDirectly(libGL, "glCompressedTexSubImage2D");
-      glCompressedTexSubImage1D := GLCompressedTexSubImage1DPTR.loadDirectly(libGL, "glCompressedTexSubImage1D");
-      glGetCompressedTexImage := GLGetCompressedTexImagePTR.loadDirectly(libGL, "glGetCompressedTexImage");
-      glClientActiveTexture := GLClientActiveTexturePTR.loadDirectly(libGL, "glClientActiveTexture");      
+      glActiveTexture := GLActiveTexturePTR.load(get_proc, "glActiveTexture");
+      glSampleCoverage := GLSampleCoveragePTR.load(get_proc, "glSampleCoverage");
+      glCompressedTexImage3D := GLCompressedTexImage3DPTR.load(get_proc, "glCompressedTexImage3D");
+      glCompressedTexImage2D := GLCompressedTexImage2DPTR.load(get_proc, "glCompressedTexImage2D");
+      glCompressedTexImage1D := GLCompressedTexImage1DPTR.load(get_proc, "glCompressedTexImage1D");
+      glCompressedTexSubImage3D := GLCompressedTexSubImage3DPTR.load(get_proc, "glCompressedTexSubImage3D");
+      glCompressedTexSubImage2D := GLCompressedTexSubImage2DPTR.load(get_proc, "glCompressedTexSubImage2D");
+      glCompressedTexSubImage1D := GLCompressedTexSubImage1DPTR.load(get_proc, "glCompressedTexSubImage1D");
+      glGetCompressedTexImage := GLGetCompressedTexImagePTR.load(get_proc, "glGetCompressedTexImage");
+      glClientActiveTexture := GLClientActiveTexturePTR.load(get_proc, "glClientActiveTexture");      
    }      
 
    private load_GL_VERSION_1_4(GLAD_Config config)
@@ -2020,13 +2021,13 @@ public struct GLAD_Wrapper
          ^ self
       };
 
-      glBlendFuncSeparate := GLBlendFuncSeparatePTR.loadDirectly(libGL, "glBlendFuncSeparate");
-      glMultiDrawArrays := GLMultiDrawArraysPTR.loadDirectly(libGL, "glMultiDrawArrays");
-      glMultiDrawElements := GLMultiDrawElementsPTR.loadDirectly(libGL, "glMultiDrawElements");
-      glFogCoordPointer := GLFogCoordPointerPTR.loadDirectly(libGL, "glFogCoordPointer");
-      glSecondaryColorPointer := GLSecondaryColorPointerPTR.loadDirectly(libGL, "glSecondaryColorPointer");
-      glBlendColor := GLBlendColorPTR.loadDirectly(libGL, "glBlendColor");
-      glBlendEquation := GLBlendEquationPTR.loadDirectly(libGL, "glBlendEquation");
+      glBlendFuncSeparate := GLBlendFuncSeparatePTR.load(get_proc, "glBlendFuncSeparate");
+      glMultiDrawArrays := GLMultiDrawArraysPTR.load(get_proc, "glMultiDrawArrays");
+      glMultiDrawElements := GLMultiDrawElementsPTR.load(get_proc, "glMultiDrawElements");
+      glFogCoordPointer := GLFogCoordPointerPTR.load(get_proc, "glFogCoordPointer");
+      glSecondaryColorPointer := GLSecondaryColorPointerPTR.load(get_proc, "glSecondaryColorPointer");
+      glBlendColor := GLBlendColorPTR.load(get_proc, "glBlendColor");
+      glBlendEquation := GLBlendEquationPTR.load(get_proc, "glBlendEquation");
    }            
 
    private load_GL_VERSION_1_5(GLAD_Config config)
@@ -2035,23 +2036,23 @@ public struct GLAD_Wrapper
          ^ self
       };
       
-      glGenQueries := GLGenQueriesPTR.loadDirectly(libGL, "glGenQueries");
-      glDeleteQueries := GLDeleteQueriesPTR.loadDirectly(libGL, "glDeleteQueries");
-      glIsQuery := GLIsQueryPTR.loadDirectly(libGL, "glIsQuery");
-      glBeginQuery := GLBeginQueryPTR.loadDirectly(libGL, "glBeginQuery");
-      glEndQuery := GLEndQueryPTR.loadDirectly(libGL, "glEndQuery");
-      glGetQueryiv := GLGetQueryivPTR.loadDirectly(libGL, "glGetQueryiv");
-      glBindBuffer := GLBindBufferPTR.loadDirectly(libGL, "glBindBuffer");      
-      glDeleteBuffers := GLDeleteBuffersPTR.loadDirectly(libGL, "glDeleteBuffers");
-      glGenBuffers := GLGenBuffersPTR.loadDirectly(libGL, "glGenBuffers");
-      glIsBuffer := GLIsBufferPTR.loadDirectly(libGL, "glIsBuffer");
-      glBufferData := GLBufferDataPTR.loadDirectly(libGL, "glBufferData");
-      glBufferSubData := GLBufferSubDataPTR.loadDirectly(libGL, "glBufferSubData");
-      glGetBufferSubData := GLGetBufferSubDataPTR.loadDirectly(libGL, "glGetBufferSubData");
-      glMapBuffer := GLMapBufferPTR.loadDirectly(libGL, "glMapBuffer");
-      glUnmapBuffer := GLUnmapBufferPTR.loadDirectly(libGL, "glUnmapBuffer");
-      glGetBufferParameteriv := GLGetBufferParameterivPTR.loadDirectly(libGL, "glGetBufferParameteriv");
-      glGetBufferPointerv := GLGetBufferPointervPTR.loadDirectly(libGL, "glGetBufferPointerv");
+      glGenQueries := GLGenQueriesPTR.load(get_proc, "glGenQueries");
+      glDeleteQueries := GLDeleteQueriesPTR.load(get_proc, "glDeleteQueries");
+      glIsQuery := GLIsQueryPTR.load(get_proc, "glIsQuery");
+      glBeginQuery := GLBeginQueryPTR.load(get_proc, "glBeginQuery");
+      glEndQuery := GLEndQueryPTR.load(get_proc, "glEndQuery");
+      glGetQueryiv := GLGetQueryivPTR.load(get_proc, "glGetQueryiv");
+      glBindBuffer := GLBindBufferPTR.load(get_proc, "glBindBuffer");      
+      glDeleteBuffers := GLDeleteBuffersPTR.load(get_proc, "glDeleteBuffers");
+      glGenBuffers := GLGenBuffersPTR.load(get_proc, "glGenBuffers");
+      glIsBuffer := GLIsBufferPTR.load(get_proc, "glIsBuffer");
+      glBufferData := GLBufferDataPTR.load(get_proc, "glBufferData");
+      glBufferSubData := GLBufferSubDataPTR.load(get_proc, "glBufferSubData");
+      glGetBufferSubData := GLGetBufferSubDataPTR.load(get_proc, "glGetBufferSubData");
+      glMapBuffer := GLMapBufferPTR.load(get_proc, "glMapBuffer");
+      glUnmapBuffer := GLUnmapBufferPTR.load(get_proc, "glUnmapBuffer");
+      glGetBufferParameteriv := GLGetBufferParameterivPTR.load(get_proc, "glGetBufferParameteriv");
+      glGetBufferPointerv := GLGetBufferPointervPTR.load(get_proc, "glGetBufferPointerv");
    }
 
    private load_GL_VERSION_2_0(GLAD_Config config)
@@ -2060,39 +2061,39 @@ public struct GLAD_Wrapper
          ^ self
       };
 
-      glBlendEquationSeparate := GLBlendEquationSeparatePTR.loadDirectly(libGL, "glBlendEquationSeparate");
-      glDrawBuffers := GLDrawBuffersPTR.loadDirectly(libGL, "glDrawBuffers");
-      glStencilOpSeparate := GLStencilOpSeparatePTR.loadDirectly(libGL, "glStencilOpSeparate");
-      glStencilFuncSeparate := GLStencilFuncSeparatePTR.loadDirectly(libGL, "glStencilFuncSeparate");
-      glStencilMaskSeparate := GLStencilMaskSeparatePTR.loadDirectly(libGL, "glStencilMaskSeparate");
-      glAttachShader := GLAttachShaderPTR.loadDirectly(libGL, "glAttachShader");
-      glBindAttribLocation := GLBindAttribLocationPTR.loadDirectly(libGL, "glBindAttribLocation");
-      glCompileShader := GLCompileShaderPTR.loadDirectly(libGL, "glCompileShader");
-      glCreateProgram := GLCreateProgramPTR.loadDirectly(libGL, "glCreateProgram");
-      glCreateShader := GLCreateShaderPTR.loadDirectly(libGL, "glCreateShader");
-      glDeleteProgram := GLDeleteProgramPTR.loadDirectly(libGL, "glDeleteProgram");
-      glDeleteShader := GLDeleteShaderPTR.loadDirectly(libGL, "glDeleteShader");
-      glDetachShader := GLDetachShaderPTR.loadDirectly(libGL, "glDetachShader");
-      glDisableVertexAttribArray := GLDisableVertexAttribArrayPTR.loadDirectly(libGL, "glDisableVertexAttribArray");
-      glEnableVertexAttribArray := GLEnableVertexAttribArrayPTR.loadDirectly(libGL, "glEnableVertexAttribArray");
-      glGetActiveAttrib := GLGetActiveAttribPTR.loadDirectly(libGL, "glGetActiveAttrib");
-      glGetActiveUniform := GLGetActiveUniformPTR.loadDirectly(libGL, "glGetActiveUniform");
-      glGetAttachedShaders := GLGetAttachedShadersPTR.loadDirectly(libGL, "glGetAttachedShaders");
-      glGetAttribLocation := GLGetAttribLocationPTR.loadDirectly(libGL, "glGetAttribLocation");
-      glGetProgramiv := GLGetProgramivPTR.loadDirectly(libGL, "glGetProgramiv");
-      glGetProgramInfoLog := GLGetProgramInfoLogPTR.loadDirectly(libGL, "glGetProgramInfoLog");
-      glGetShaderiv := GLGetShaderivPTR.loadDirectly(libGL, "glGetShaderiv");
-      glGetShaderInfoLog := GLGetShaderInfoLogPTR.loadDirectly(libGL, "glGetShaderInfoLog");
-      glGetShaderSource := GLGetShaderSourcePTR.loadDirectly(libGL, "glGetShaderSource");      
-      glGetUniformLocation := GLGetUniformLocationPTR.loadDirectly(libGL, "glGetUniformLocation");
-      glGetVertexAttribPointerv := GLGetVertexAttribPointervPTR.loadDirectly(libGL, "glGetVertexAttribPointerv");
-      glIsProgram := GLIsProgramPTR.loadDirectly(libGL, "glIsProgram");
-      glIsShader := GLIsShaderPTR.loadDirectly(libGL, "glIsShader");
-      glLinkProgram := GLLinkProgramPTR.loadDirectly(libGL, "glLinkProgram");
-      glShaderSource := GLShaderSourcePTR.loadDirectly(libGL, "glShaderSource");      
-      glUseProgram := GLUseProgramPTR.loadDirectly(libGL, "glUseProgram");      
-      glValidateProgram := GLValidateProgramPTR.loadDirectly(libGL, "glValidateProgram");
-      glVertexAttribPointer := GLVertexAttribPointerPTR.loadDirectly(libGL, "glVertexAttribPointer");
+      glBlendEquationSeparate := GLBlendEquationSeparatePTR.load(get_proc, libGL, "glBlendEquationSeparate");
+      glDrawBuffers := GLDrawBuffersPTR.load(get_proc, libGL, "glDrawBuffers");
+      glStencilOpSeparate := GLStencilOpSeparatePTR.load(get_proc, libGL, "glStencilOpSeparate");
+      glStencilFuncSeparate := GLStencilFuncSeparatePTR.load(get_proc, libGL, "glStencilFuncSeparate");
+      glStencilMaskSeparate := GLStencilMaskSeparatePTR.load(get_proc, libGL, "glStencilMaskSeparate");
+      glAttachShader := GLAttachShaderPTR.load(get_proc, libGL, "glAttachShader");
+      glBindAttribLocation := GLBindAttribLocationPTR.load(get_proc, libGL, "glBindAttribLocation");
+      glCompileShader := GLCompileShaderPTR.load(get_proc, libGL, "glCompileShader");
+      glCreateProgram := GLCreateProgramPTR.load(get_proc, libGL, "glCreateProgram");
+      glCreateShader := GLCreateShaderPTR.load(get_proc, libGL, "glCreateShader");
+      glDeleteProgram := GLDeleteProgramPTR.load(get_proc, libGL, "glDeleteProgram");
+      glDeleteShader := GLDeleteShaderPTR.load(get_proc, libGL, "glDeleteShader");
+      glDetachShader := GLDetachShaderPTR.load(get_proc, libGL, "glDetachShader");
+      glDisableVertexAttribArray := GLDisableVertexAttribArrayPTR.load(get_proc, libGL, "glDisableVertexAttribArray");
+      glEnableVertexAttribArray := GLEnableVertexAttribArrayPTR.load(get_proc, libGL, "glEnableVertexAttribArray");
+      glGetActiveAttrib := GLGetActiveAttribPTR.load(get_proc, libGL, "glGetActiveAttrib");
+      glGetActiveUniform := GLGetActiveUniformPTR.load(get_proc, libGL, "glGetActiveUniform");
+      glGetAttachedShaders := GLGetAttachedShadersPTR.load(get_proc, libGL, "glGetAttachedShaders");
+      glGetAttribLocation := GLGetAttribLocationPTR.load(get_proc, libGL, "glGetAttribLocation");
+      glGetProgramiv := GLGetProgramivPTR.load(get_proc, libGL, "glGetProgramiv");
+      glGetProgramInfoLog := GLGetProgramInfoLogPTR.load(get_proc, libGL, "glGetProgramInfoLog");
+      glGetShaderiv := GLGetShaderivPTR.load(get_proc, libGL, "glGetShaderiv");
+      glGetShaderInfoLog := GLGetShaderInfoLogPTR.load(get_proc, libGL, "glGetShaderInfoLog");
+      glGetShaderSource := GLGetShaderSourcePTR.load(get_proc, libGL, "glGetShaderSource");      
+      glGetUniformLocation := GLGetUniformLocationPTR.load(get_proc, libGL, "glGetUniformLocation");
+      glGetVertexAttribPointerv := GLGetVertexAttribPointervPTR.load(get_proc, libGL, "glGetVertexAttribPointerv");
+      glIsProgram := GLIsProgramPTR.load(get_proc, libGL, "glIsProgram");
+      glIsShader := GLIsShaderPTR.load(get_proc, libGL, "glIsShader");
+      glLinkProgram := GLLinkProgramPTR.load(get_proc, libGL, "glLinkProgram");
+      glShaderSource := GLShaderSourcePTR.load(get_proc, libGL, "glShaderSource");      
+      glUseProgram := GLUseProgramPTR.load(get_proc, libGL, "glUseProgram");      
+      glValidateProgram := GLValidateProgramPTR.load(get_proc, libGL, "glValidateProgram");
+      glVertexAttribPointer := GLVertexAttribPointerPTR.load(get_proc, libGL, "glVertexAttribPointer");
    }
 
    private load_GL_VERSION_2_1(GLAD_Config config)
@@ -2108,62 +2109,62 @@ public struct GLAD_Wrapper
          ^ self
       };
       
-      glColorMaski := GLColorMaskiPTR.loadDirectly(libGL, "glColorMaski");
-      glGetBooleani_v := GLGetBooleani_vPTR.loadDirectly(libGL, "glGetBooleani_v");
-      glGetIntegeri_v := GLGetIntegeri_vPTR.loadDirectly(libGL, "glGetIntegeri_v");
-      glEnablei := GLEnableiPTR.loadDirectly(libGL, "glEnablei");
-      glDisablei := GLDisableiPTR.loadDirectly(libGL, "glDisablei");
-      glIsEnabledi := GLIsEnablediPTR.loadDirectly(libGL, "glIsEnabledi");
-      glBeginTransformFeedback := GLBeginTransformFeedbackPTR.loadDirectly(libGL, "glBeginTransformFeedback");
-      glEndTransformFeedback := GLEndTransformFeedbackPTR.loadDirectly(libGL, "glEndTransformFeedback");
-      glBindBufferRange := GLBindBufferRangePTR.loadDirectly(libGL, "glBindBufferRange");
-      glBindBufferBase := GLBindBufferBasePTR.loadDirectly(libGL, "glBindBufferBase");
-      glTransformFeedbackVaryings := GLTransformFeedbackVaryingsPTR.loadDirectly(libGL, "glTransformFeedbackVaryings");
-      glGetTransformFeedbackVarying := GLGetTransformFeedbackVaryingPTR.loadDirectly(libGL, "glGetTransformFeedbackVarying");
-      glClampColor := GLClampColorPTR.loadDirectly(libGL, "glClampColor");      
-      glBeginConditionalRender := GLBeginConditionalRenderPTR.loadDirectly(libGL, "glBeginConditionalRender");
-      glEndConditionalRender := GLEndConditionalRenderPTR.loadDirectly(libGL, "glEndConditionalRender");
-      glVertexAttribIPointer := GLVertexAttribIPointerPTR.loadDirectly(libGL, "glVertexAttribIPointer");
-      glGetVertexAttribIiv := GLGetVertexAttribIivPTR.loadDirectly(libGL, "glGetVertexAttribIiv");
-      glGetVertexAttribIuiv := GLGetVertexAttribIuivPTR.loadDirectly(libGL, "glGetVertexAttribIuiv");
-      glGetUniformuiv := GLGetUniformuivPTR.loadDirectly(libGL, "glGetUniformuiv");
-      glBindFragDataLocation := GLBindFragDataLocationPTR.loadDirectly(libGL, "glBindFragDataLocation");
-      glGetFragDataLocation := GLGetFragDataLocationPTR.loadDirectly(libGL, "glGetFragDataLocation");
+      glColorMaski := GLColorMaskiPTR.load(get_proc, "glColorMaski");
+      glGetBooleani_v := GLGetBooleani_vPTR.load(get_proc, "glGetBooleani_v");
+      glGetIntegeri_v := GLGetIntegeri_vPTR.load(get_proc, "glGetIntegeri_v");
+      glEnablei := GLEnableiPTR.load(get_proc, "glEnablei");
+      glDisablei := GLDisableiPTR.load(get_proc, "glDisablei");
+      glIsEnabledi := GLIsEnablediPTR.load(get_proc, "glIsEnabledi");
+      glBeginTransformFeedback := GLBeginTransformFeedbackPTR.load(get_proc, "glBeginTransformFeedback");
+      glEndTransformFeedback := GLEndTransformFeedbackPTR.load(get_proc, "glEndTransformFeedback");
+      glBindBufferRange := GLBindBufferRangePTR.load(get_proc, "glBindBufferRange");
+      glBindBufferBase := GLBindBufferBasePTR.load(get_proc, "glBindBufferBase");
+      glTransformFeedbackVaryings := GLTransformFeedbackVaryingsPTR.load(get_proc, "glTransformFeedbackVaryings");
+      glGetTransformFeedbackVarying := GLGetTransformFeedbackVaryingPTR.load(get_proc, "glGetTransformFeedbackVarying");
+      glClampColor := GLClampColorPTR.load(get_proc, "glClampColor");      
+      glBeginConditionalRender := GLBeginConditionalRenderPTR.load(get_proc, "glBeginConditionalRender");
+      glEndConditionalRender := GLEndConditionalRenderPTR.load(get_proc, "glEndConditionalRender");
+      glVertexAttribIPointer := GLVertexAttribIPointerPTR.load(get_proc, "glVertexAttribIPointer");
+      glGetVertexAttribIiv := GLGetVertexAttribIivPTR.load(get_proc, "glGetVertexAttribIiv");
+      glGetVertexAttribIuiv := GLGetVertexAttribIuivPTR.load(get_proc, "glGetVertexAttribIuiv");
+      glGetUniformuiv := GLGetUniformuivPTR.load(get_proc, "glGetUniformuiv");
+      glBindFragDataLocation := GLBindFragDataLocationPTR.load(get_proc, "glBindFragDataLocation");
+      glGetFragDataLocation := GLGetFragDataLocationPTR.load(get_proc, "glGetFragDataLocation");
       glGetStringi := GLGetStringiPTR.load(get_proc, "glGetStringi");
-      glIsRenderbuffer := GLIsRenderbufferPTR.loadDirectly(libGL, "glIsRenderbuffer");
-      glBindRenderbuffer := GLBindRenderbufferPTR.loadDirectly(libGL, "glBindRenderbuffer");      
-      glDeleteRenderbuffers := GLDeleteRenderbuffersPTR.loadDirectly(libGL, "glDeleteRenderbuffers");
-      glGenRenderbuffers := GLGenRenderbuffersPTR.loadDirectly(libGL, "glGenRenderbuffers");
-      glRenderbufferStorage := GLRenderbufferStoragePTR.loadDirectly(libGL, "glRenderbufferStorage");
-      glGetRenderbufferParameteriv := GLGetRenderbufferParameterivPTR.loadDirectly(libGL, "glGetRenderbufferParameteriv");
-      glIsFramebuffer := GLIsFramebufferPTR.loadDirectly(libGL, "glIsFramebuffer");
-      glBindFramebuffer := GLBindFramebufferPTR.loadDirectly(libGL, "glBindFramebuffer");
-      glDeleteFramebuffers := GLDeleteFramebuffersPTR.loadDirectly(libGL, "glDeleteFramebuffers");
-      glGenFramebuffers := GLGenFramebuffersPTR.loadDirectly(libGL, "glGenFramebuffers");
-      glCheckFramebufferStatus  := GLCheckFramebufferStatusPTR.loadDirectly(libGL, "glCheckFramebufferStatus");
-      glFramebufferTexture1D := GLFramebufferTexture1DPTR.loadDirectly(libGL, "glFramebufferTexture1D");
-      glFramebufferTexture2D := GLFramebufferTexture2DPTR.loadDirectly(libGL, "glFramebufferTexture2D");
-      glFramebufferTexture3D := GLFramebufferTexture3DPTR.loadDirectly(libGL, "glFramebufferTexture3D");
-      glFramebufferRenderbuffer := GLFramebufferRenderbufferPTR.loadDirectly(libGL, "glFramebufferRenderbuffer");
-      glGetFramebufferAttachmentParameteriv := GLGetFramebufferAttachmentParameterivPTR.loadDirectly(libGL, "glGetFramebufferAttachmentParameteriv");
-      glGenerateMipmap := GLGenerateMipmapPTR.loadDirectly(libGL, "glGenerateMipmap");
-      glBlitFramebuffer := GLBlitFramebufferPTR.loadDirectly(libGL, "glBlitFramebuffer");
-      glRenderbufferStorageMultisample := GLRenderbufferStorageMultisamplePTR.loadDirectly(libGL, "glRenderbufferStorageMultisample");
-      glFramebufferTextureLayer := GLFramebufferTextureLayerPTR.loadDirectly(libGL, "glFramebufferTextureLayer");
-      glMapBufferRange := GLMapBufferRangePTR.loadDirectly(libGL, "glMapBufferRange");
-      glFlushMappedBufferRange := GLFlushMappedBufferRangePTR.loadDirectly(libGL, "glFlushMappedBufferRange");
-      glBindVertexArray := GLBindVertexArrayPTR.loadDirectly(libGL, "glBindVertexArray");
-      glDeleteVertexArrays := GLDeleteVertexArraysPTR.loadDirectly(libGL, "glDeleteVertexArrays");
-      glGenVertexArrays := GLGenVertexArraysPTR.loadDirectly(libGL, "glGenVertexArrays");
-      glIsVertexArray := GLIsVertexArrayPTR.loadDirectly(libGL, "glIsVertexArray");
-      glTexCoordP1ui := GLTexCoordP1uiPTR.loadDirectly(libGL, "glTexCoordP1ui");
-      glTexCoordP1uiv := GLTexCoordP1uivPTR.loadDirectly(libGL, "glTexCoordP1uiv");
-      glTexCoordP2ui := GLTexCoordP2uiPTR.loadDirectly(libGL, "glTexCoordP2ui");
-      glTexCoordP2uiv := GLTexCoordP2uivPTR.loadDirectly(libGL, "glTexCoordP2uiv");
-      glTexCoordP3ui := GLTexCoordP3uiPTR.loadDirectly(libGL, "glTexCoordP3ui");
-      glTexCoordP3uiv := GLTexCoordP3uivPTR.loadDirectly(libGL, "glTexCoordP3uiv");
-      glTexCoordP4ui := GLTexCoordP4uiPTR.loadDirectly(libGL, "glTexCoordP4ui");
-      glTexCoordP4uiv := GLTexCoordP4uivPTR.loadDirectly(libGL, "glTexCoordP4uiv");      
+      glIsRenderbuffer := GLIsRenderbufferPTR.load(get_proc, "glIsRenderbuffer");
+      glBindRenderbuffer := GLBindRenderbufferPTR.load(get_proc, "glBindRenderbuffer");      
+      glDeleteRenderbuffers := GLDeleteRenderbuffersPTR.load(get_proc, "glDeleteRenderbuffers");
+      glGenRenderbuffers := GLGenRenderbuffersPTR.load(get_proc, "glGenRenderbuffers");
+      glRenderbufferStorage := GLRenderbufferStoragePTR.load(get_proc, "glRenderbufferStorage");
+      glGetRenderbufferParameteriv := GLGetRenderbufferParameterivPTR.load(get_proc, "glGetRenderbufferParameteriv");
+      glIsFramebuffer := GLIsFramebufferPTR.load(get_proc, "glIsFramebuffer");
+      glBindFramebuffer := GLBindFramebufferPTR.load(get_proc, "glBindFramebuffer");
+      glDeleteFramebuffers := GLDeleteFramebuffersPTR.load(get_proc, "glDeleteFramebuffers");
+      glGenFramebuffers := GLGenFramebuffersPTR.load(get_proc, "glGenFramebuffers");
+      glCheckFramebufferStatus  := GLCheckFramebufferStatusPTR.load(get_proc, "glCheckFramebufferStatus");
+      glFramebufferTexture1D := GLFramebufferTexture1DPTR.load(get_proc, "glFramebufferTexture1D");
+      glFramebufferTexture2D := GLFramebufferTexture2DPTR.load(get_proc, "glFramebufferTexture2D");
+      glFramebufferTexture3D := GLFramebufferTexture3DPTR.load(get_proc, "glFramebufferTexture3D");
+      glFramebufferRenderbuffer := GLFramebufferRenderbufferPTR.load(get_proc, "glFramebufferRenderbuffer");
+      glGetFramebufferAttachmentParameteriv := GLGetFramebufferAttachmentParameterivPTR.load(get_proc, "glGetFramebufferAttachmentParameteriv");
+      glGenerateMipmap := GLGenerateMipmapPTR.load(get_proc, "glGenerateMipmap");
+      glBlitFramebuffer := GLBlitFramebufferPTR.load(get_proc, "glBlitFramebuffer");
+      glRenderbufferStorageMultisample := GLRenderbufferStorageMultisamplePTR.load(get_proc, "glRenderbufferStorageMultisample");
+      glFramebufferTextureLayer := GLFramebufferTextureLayerPTR.load(get_proc, "glFramebufferTextureLayer");
+      glMapBufferRange := GLMapBufferRangePTR.load(get_proc, "glMapBufferRange");
+      glFlushMappedBufferRange := GLFlushMappedBufferRangePTR.load(get_proc, "glFlushMappedBufferRange");
+      glBindVertexArray := GLBindVertexArrayPTR.load(get_proc, "glBindVertexArray");
+      glDeleteVertexArrays := GLDeleteVertexArraysPTR.load(get_proc, "glDeleteVertexArrays");
+      glGenVertexArrays := GLGenVertexArraysPTR.load(get_proc, "glGenVertexArrays");
+      glIsVertexArray := GLIsVertexArrayPTR.load(get_proc, "glIsVertexArray");
+      glTexCoordP1ui := GLTexCoordP1uiPTR.load(get_proc, "glTexCoordP1ui");
+      glTexCoordP1uiv := GLTexCoordP1uivPTR.load(get_proc, "glTexCoordP1uiv");
+      glTexCoordP2ui := GLTexCoordP2uiPTR.load(get_proc, "glTexCoordP2ui");
+      glTexCoordP2uiv := GLTexCoordP2uivPTR.load(get_proc, "glTexCoordP2uiv");
+      glTexCoordP3ui := GLTexCoordP3uiPTR.load(get_proc, "glTexCoordP3ui");
+      glTexCoordP3uiv := GLTexCoordP3uivPTR.load(get_proc, "glTexCoordP3uiv");
+      glTexCoordP4ui := GLTexCoordP4uiPTR.load(get_proc, "glTexCoordP4ui");
+      glTexCoordP4uiv := GLTexCoordP4uivPTR.load(get_proc, "glTexCoordP4uiv");      
    }
 
    private load_GL_VERSION_3_1(GLAD_Config config)
@@ -2773,11 +2774,34 @@ public struct GLAD_Wrapper
       ^ true
    }   
    
-   initCanvas(GLADCanvas canvas)
+   loadCanvas(GLADCanvas canvas)
    {
       canvas.initColorFns(glClearColor, glClear);
    }
-      
+
+   int getError()
+   {
+      int err := glGetError();
+
+      ^ err
+   }
+
+   loadVertexFns(GLADVertexHelper helper)
+   {
+      helper.initVertexFns(glGenBuffers, glGenVertexArrays,
+         glBindVertexArray, glBindBuffer,
+         glBufferData,
+         glVertexAttribPointer,
+         glEnableVertexAttribArray,
+         glDrawArrays,
+         glDeleteBuffers, glDeleteVertexArrays);
+   }
+
+   setViewport(int width, int height)
+   {
+      glViewport(0, 0, width, height);
+   }
+
    GLGetStringPTR GLGetString
       = glGetString;
       
@@ -6566,7 +6590,7 @@ public struct GLAD_WrapperUI64
       load_GL_ARB_direct_state_access(config);
  
       ^ true
-   }      
+   }
 }
 
 public struct GLADCanvas : IGLCanvas
@@ -6579,12 +6603,61 @@ public struct GLADCanvas : IGLCanvas
       this glClearColor := glClearColor;
       this glClear := glClear;
    }
-   
+
+   drawTriangles(OVertexArrayObject vao, int offset)
+   {
+      auto vertexArray := vao.VertexArray;
+
+      VertexHelper.set(vertexArray);
+      VertexHelper.drawTriangles(vertexArray, offset, vao.VertexBufferSize);
+   }
+
    clear(OVec4 color)
    {
       glClearColor(color.x, color.y, color.z, color.w);
       glClear(GL_COLOR_BUFFER_BIT);
    }
+}
+
+public sealed struct GLADVertexArray : IGLVertexArray
+{
+   uint vertexBufferId;
+   uint vertexArrayObjectId;
+
+   constructor new(uint vertexBufferId, uint vertexArrayObjectId)
+   {
+      this vertexBufferId := vertexBufferId;
+      this vertexArrayObjectId := vertexArrayObjectId;
+   }
+
+   uint Id
+      = vertexArrayObjectId;
+
+   free()
+   {
+      VertexHelper.freeBufferId(vertexBufferId);
+      VertexHelper.freeArrayObjectId(vertexArrayObjectId);
+   }
+}
+
+internal static GLADLazyLoaded LazyLoaded = $();
+
+internal sealed class GLADLazyLoaded
+{
+   GLAD_Wrapper _core;
+
+   init(GLAD_Wrapper core)
+   {
+      _core := core
+   }
+
+   load(GLADVertexHelper helper)
+   {
+      _core.loadVertexFns(helper)
+   }
+
+   int getError()
+      = _core.getError();
 }
 
 public sealed class GLADLibrary
@@ -6596,15 +6669,24 @@ public sealed class GLADLibrary
    constructor()
    {
       _core := $();
+
+      LazyLoaded.init(_core);
    }
 
    IGLCanvas newCanvas()
    {
       GLADCanvas canvas := $();
       
-      _core.initCanvas(canvas);
+      _core.loadCanvas(canvas);
       
       ^ canvas
+   }
+
+   IGLVertexArray newVertexArray(OVertexBufferData data)
+   {
+      auto vertexArray := VertexHelper.newVertexArray(data);
+
+      ^ vertexArray
    }
 
    private string? loadVersionStr()
@@ -6681,5 +6763,102 @@ public sealed class GLADLibrary
 
       ^ true
    }
-   
+
+   setViewport(int width, int height)
+   {
+      _core.setViewport(width, height);
+   }
 }
+
+internal static GLADVertexHelper VertexHelper = $();
+   
+internal sealed struct GLADVertexHelper
+{
+   GLGenBuffersPTR               glGenBuffers;
+   GLGenVertexArraysPTR          glGenVertexArrays;
+   GLBindVertexArrayPTR          glBindVertexArray;
+   GLBindBufferPTR               glBindBuffer;
+   GLBufferDataPTR               glBufferData;
+   GLVertexAttribPointerPTR      glVertexAttribPointer;
+   GLEnableVertexAttribArrayPTR  glEnableVertexAttribArray;
+   GLDrawArraysPTR               glDrawArrays;
+   GLDeleteBuffersPTR            glDeleteBuffers;
+   GLDeleteVertexArraysPTR       glDeleteVertexArrays;
+
+   constructor()
+   {
+      LazyLoaded.load(self);
+   }
+
+   initVertexFns(GLGenBuffersPTR glGenBuffers, GLGenVertexArraysPTR glGenVertexArrays,
+      GLBindVertexArrayPTR glBindVertexArray, GLBindBufferPTR glBindBuffer,
+      GLBufferDataPTR glBufferData,
+      GLVertexAttribPointerPTR glVertexAttribPointer,
+      GLEnableVertexAttribArrayPTR glEnableVertexAttribArray,
+      GLDrawArraysPTR glDrawArrays,
+      GLDeleteBuffersPTR glDeleteBuffers, GLDeleteVertexArraysPTR glDeleteVertexArrays)
+   {
+      this glGenBuffers := glGenBuffers;
+      this glGenVertexArrays := glGenVertexArrays;
+      this glBindVertexArray := glBindVertexArray;
+      this glBindBuffer := glBindBuffer;
+      this glBufferData := glBufferData;
+      this glVertexAttribPointer := glVertexAttribPointer;
+      this glEnableVertexAttribArray := glEnableVertexAttribArray;
+      this glDrawArrays := glDrawArrays;
+      this glDeleteBuffers := glDeleteBuffers;
+      this glDeleteVertexArrays := glDeleteVertexArrays;
+   }
+
+   IGLVertexArray newVertexArray(OVertexBufferData data)
+   {
+      uint vertexBufferId := 0;
+      uint vertexArrayObjectId;
+
+      glGenBuffers(1, &vertexBufferId);
+
+      int r := LazyLoaded.getError();
+
+      glGenVertexArrays(1, &vertexArrayObjectId);
+
+      glBindVertexArray(vertexArrayObjectId);
+	   glBindBuffer(GL_ARRAY_BUFFER, vertexBufferId);
+
+      int vertexSize := data.VertexSize;
+      int listSize := data.ListSize;
+      glBufferData(GL_ARRAY_BUFFER, vertexSize * listSize, data.VerticesList, GL_STATIC_DRAW);
+
+      glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, vertexSize, 0);
+
+      glEnableVertexAttribArray(0);
+      glBindVertexArray(0);
+
+      GLADVertexArray vertexArray := GLADVertexArray.new(vertexBufferId, vertexArrayObjectId);
+      
+      ^ vertexArray
+   }
+
+   set(IGLVertexArray vertexArray)
+   {
+      glBindVertexArray(vertexArray.Id);
+   }
+
+   drawTriangles(IGLVertexArray vertexArray, int offset, int vertexBufferSize)
+   {
+      glDrawArrays(GL_TRIANGLES, offset, vertexBufferSize)
+   }
+
+   freeBufferId(uint bufferId)
+   {
+      uint id := bufferId;
+
+	   glDeleteBuffers(1, &id);
+   }
+   
+   freeArrayObjectId(uint arrayObjectId)
+   {
+      uint id := arrayObjectId;
+
+   	glDeleteVertexArrays(1, &id);
+   }
+} 

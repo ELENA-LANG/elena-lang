@@ -258,6 +258,7 @@ namespace elena_lang
       IntArrayParameter    = 0x00E3,
       RealArrayParameter   = 0x00E4,
       InlineField          = 0x00E5,
+      FloatArrayParameter  = 0x00E6,
 
       BinaryArray          = 0x00F0,
 

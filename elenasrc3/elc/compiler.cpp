@@ -472,7 +472,17 @@ void Interpreter::addLongArrayItem(ref_t dictionaryRef, long long value)
    writer.writeQWord(value);
 }
 
-void Interpreter::addFloatArrayItem(ref_t dictionaryRef, double value)
+void Interpreter::addFloat64ArrayItem(ref_t dictionaryRef, double value)
+{
+   MemoryBase* dictionary = _scope->module->mapSection(dictionaryRef | mskConstant, true);
+   if (!dictionary)
+      throw InternalError(errFatalError);
+
+   MemoryWriter writer(dictionary);
+   writer.write(&value, sizeof(value));
+}
+
+void Interpreter :: addFloat32ArrayItem(ref_t dictionaryRef, float value)
 {
    MemoryBase* dictionary = _scope->module->mapSection(dictionaryRef | mskConstant, true);
    if (!dictionary)
@@ -646,9 +656,18 @@ ObjectInfo Interpreter :: createConstCollection(ref_t arrayRef, ref_t typeRef, A
                ustr_t valStr = _scope->module->resolveConstant(arg.reference);
                double val = StrConvertor::toDouble(valStr);
 
-               addFloatArrayItem(arrayRef, val);
+               addFloat64ArrayItem(arrayRef, val);
             }
             else addConstArrayItem(arrayRef, arg.reference, mskRealLiteralRef);
+            break;
+         case ObjectKind::Float32Literal:
+            if (byValue) {
+               ustr_t valStr = _scope->module->resolveConstant(arg.reference);
+               float val = StrConvertor::toFloat(valStr);
+
+               addFloat32ArrayItem(arrayRef, val);
+            }
+            else addConstArrayItem(arrayRef, arg.reference, mskFloatLiteralRef);
             break;
          case ObjectKind::Singleton:
          case ObjectKind::Class:
@@ -6215,6 +6234,7 @@ ref_t Compiler :: resolvePrimitiveType(ModuleScopeBase& moduleScope, TypeInfo ty
       case V_INT16ARRAY:
       case V_INT32ARRAY:
       case V_FLOAT64ARRAY:
+      case V_FLOAT32ARRAY:
       case V_BINARYARRAY:
          return resolveArrayTemplate(moduleScope, typeInfo.elementRef, typeInfo.nillableElement, declarationMode, typeInfo.constant);
       //case V_NULLABLE:
@@ -10911,6 +10931,9 @@ void Compiler :: writeParameterDebugInfo(BuildTreeWriter& writer, Scope& scope, 
             break;
          case V_FLOAT64ARRAY:
             writer.newNode(BuildKey::RealArrayParameter, name);
+            break;
+         case V_FLOAT32ARRAY:
+            writer.newNode(BuildKey::FloatArrayParameter, name);
             break;
          default:
             writer.newNode(BuildKey::Parameter, name); // !! temporal

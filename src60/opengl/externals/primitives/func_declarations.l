@@ -5,10 +5,11 @@ public struct WGLGetExtensionsStringARBPTR    : wgl_func<pointer>(HDC dc);
 public struct WGLGetProcAddress      : extern_winapi_func<pointer>(string name);
 public struct GLGetStringPTR         : extern_winapi_func<pointer>(int name);
 
-use intptr = UnsafePointer<int>;
-use double = LongNumber;
-use ulong  = LongNumber;
-use ubyte  = ByteNumber;
+use intptr  = UnsafePointer<int>;
+use uintptr = UnsafePointer<uint>;
+use double  = LongNumber;
+use ulong   = LongNumber;
+use ubyte   = ByteNumber;
 
 // --- external function wrappers
 
@@ -100,7 +101,8 @@ public struct int__GLptr_int_ulong                                : wgl_func<int
 public struct int__int_ptr_ptr                                    : wgl_func<int>(int arg1,pointer arg2,pointer arg3);
 
 public struct GLFUNC_ptr_ptr                                      : wgl_func(pointer arg1, pointer arg2);
-public struct GLint_ptr                                           : wgl_func(int arg1, pointer arg2);
+public struct GLint_uintptr                                       : wgl_func(int arg1, uintptr arg2);
+public struct GLint_ptr                                           : wgl_func(int arg1, pointer arg2);        // !! check if it is used
 public struct GLint_int                                           : wgl_func(int arg1,int arg2);
 public struct GLptr_ptr                                           : wgl_func(pointer arg1,pointer arg2);
 public struct GLint_double                                        : wgl_func(int arg1,double arg2);
@@ -127,4 +129,4 @@ public struct GLFUNC_int__int                                     : wgl_func<int
 public struct GLFUNC_int__ptr                                     : wgl_func<int>(pointer arg1);
 
 public struct GLFUNC_VOID                                         : wgl_func();
-public struct GLFUNC_int_VOID                                     : wgl_func<int>();
+public struct GLFUNC_int__VOID                                    : wgl_func<int>();
