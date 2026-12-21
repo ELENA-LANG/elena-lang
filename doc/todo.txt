@@ -9,15 +9,11 @@ In development:
   --------------------------------------
   * backlog
   ======================================   
-  - allow: <> :sizeof float * size </>
-  - fix : auto collection := $["Hello", "World"];
   - field getter -> direct for sealed method (MSG.Code)
   - support uint64
   - fix Linux mta_test
-  - support func == default, where func is __winapi_fn_ptr / handle / pointer / int 
   - correctly implement (context.Start, index) (see RegEx)
   - ReadOnlyList<T> -> returning ConstArray<T>
-  - int |= intconst doesn't work??
   - bool ||=
   - caching the result of compatibility check
   - weak operation : forced typecasting
@@ -35,13 +31,10 @@ In development:
   - auto s := "Привет"; Console.printLine(s[1]); // <-- an exception is expected   
   - Static decorator (mixin inheritance)
   - Array<T> must support Enumerable interface as well
-  - project option, skip the file for the provided platform
   - two build mode - full build / build only if the source is outaged
   --------------------------------------
   * ide
   -------------------------------------- 
-  - ctrl+s - save all
-  - ide : go to source
   - smart spaces : on delete
   - smart spaces (for auto append - either do not fill with spaces, only virtual ones, or remove them on up / down)
   - f4 on the same line, keep the debugger on the same line, in reality it should go further
@@ -67,7 +60,15 @@ In development:
   ---------------------------------------
   * current : backlog
   ====================================== 
+  - int |= intconst doesn't work??
+  - support func == default, where func is __winapi_fn_ptr / handle / pointer / int 
+  - project option, skip the file for the provided platform
+  - fix : auto collection := $["Hello", "World"];
   ---------------------------------------
+  * ide
+  -------------------------------------- 
+  - ctrl+s - save all
+  - ide : go to source
 
 
   === Iteration 48 (lang features; api refactoring; #880(compile in run-time)) ===
