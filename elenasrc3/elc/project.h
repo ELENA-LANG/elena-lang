@@ -51,9 +51,14 @@ namespace elena_lang
 
       void loadProfileList(ConfigFile& config);
 
-      bool validatePlatform(ustr_t givenPlatformName)
+      bool validateOSPlatform(ustr_t osName)
       {
-         return validatePlatform(_platform, givenPlatformName);
+         return validateOSPlatform(_platform, osName);
+      }
+
+      bool validatePlatform(ustr_t targetName)
+      {
+         return validatePlatform(_platform, targetName);
       }
 
    public:
@@ -65,20 +70,44 @@ namespace elena_lang
       PlatformType UITargetType();
       PlatformType ThreadModeType();
 
-      static bool validatePlatform(PlatformType platform, ustr_t givenPlatformName)
+      static bool validateOSPlatform(PlatformType platform, ustr_t osName)
       {
          switch (platform) {
             case PlatformType::Win_x86:
             case PlatformType::Win_x86_64:
-               return givenPlatformName.compare("windows");
+               return osName.compare("windows");
             case PlatformType::Linux_x86_64:
             case PlatformType::Linux_x86:
             case PlatformType::Linux_PPC64le:
             case PlatformType::Linux_ARM64:
             case PlatformType::FreeBSD_x86_64:
-               return givenPlatformName.compare("unix");
+               return osName.compare("unix");
             case PlatformType::MacOS_ARM64:
-               return givenPlatformName.compare("macos");
+               return osName.compare("macos");
+            default:
+               return false;
+         }
+      }
+
+      static bool validatePlatform(PlatformType platform, ustr_t targetName)
+      {
+         switch (platform) {
+            case PlatformType::Win_x86:
+               return targetName.compare(WIN_X86_KEY);
+            case PlatformType::Win_x86_64:
+               return targetName.compare(WIN_X86_64_KEY);
+            case PlatformType::Linux_x86_64:
+               return targetName.compare(LINUX_X86_64_KEY);
+            case PlatformType::Linux_x86:
+               return targetName.compare(LINUX_X86_KEY);
+            case PlatformType::Linux_PPC64le:
+               return targetName.compare(LINUX_PPC64le_KEY);
+            case PlatformType::Linux_ARM64:
+               return targetName.compare(LINUX_ARM64_KEY);
+            case PlatformType::FreeBSD_x86_64:
+               return targetName.compare(FREEBSD_X86_64_KEY);
+            case PlatformType::MacOS_ARM64:
+               return targetName.compare(MACOS_ARM64_KEY);
             default:
                return false;
          }

@@ -60,16 +60,15 @@ In development:
   ---------------------------------------
   * current : backlog
   ====================================== 
-  - int |= intconst doesn't work??
   - support func == default, where func is __winapi_fn_ptr / handle / pointer / int 
-  - project option, skip the file for the provided platform
   - fix : auto collection := $["Hello", "World"];
+  - int |= intconst doesn't work??
   ---------------------------------------
   * ide
-  -------------------------------------- 
+  ====================================== 
   - ctrl+s - save all
   - ide : go to source
-
+  -------------------------------------- 
 
   === Iteration 48 (lang features; api refactoring; #880(compile in run-time)) ===
   * new version 7.0.3

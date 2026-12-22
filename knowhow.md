@@ -62,6 +62,7 @@ Content
 + [Object Implicit initialization](#Implicit-initialization)
 + [Unsafe pointer to the local variable](#Unsafe-pointer-to-the-local-variable)
 + [Spread operator](#Spread-operator)
++ [Exclude project from the collection](#Exclude-project-from-the-collection)
 
 ## ----------------------------------------------------------------------------
 ## A class method invoke closure
@@ -536,6 +537,8 @@ In the project file:
 In the project collection file:
 
     <project platform="windows">forms\forms.prj</project>
+
+The following platforms are supported: windows, unix, macos
 
 ## ----------------------------------------------------------------------------
 ##    __nonboxable attribute
@@ -1647,3 +1650,23 @@ The spread operator "..." can be used with a tuple or a strong-typed array:
        
        Console.printLine("The result is ", Helper.testMe(...(1, 2)));
     }
+
+## ----------------------------------------------------------------------------
+##  Exclude project from the collection
+## ----------------------------------------------------------------------------
+
+It is possible to exclude the project from the project collection for specified
+target platform:
+
+    <configuration>
+      <collection>
+        <project>logger\logger.prj</project>
+        <project exclusion="Win_x64">logger\logger.prj</project>
+      </collection>
+    </configuration>
+
+The supported values are: Win_x86, Win_x64, Linux_I386, Linux_AMD64, Linux_PPC64le, Linux_ARM64, MacOS_ARM64, FreeBSD_AMD64
+
+If more than one platform must be exclude you can provide a list:
+
+        <project exclusion="Win_x64,Win_x86">logger\logger.prj</project>

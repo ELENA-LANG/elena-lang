@@ -506,6 +506,27 @@ void Project :: loadProfileList(ConfigFile& config)
 
 // --- ProjectCollection ---
 
+static inline bool isExcluded(PlatformType platform, ustr_t exclusion)
+{
+   size_t index = exclusion.find(',');
+   if (index != NOTFOUND_POS) {
+      size_t len = exclusion.length();
+      size_t start = 0;
+      IdentifierString name;
+      while (start < len) {
+         name.copy(exclusion + start, index - start);
+         if (Project::validatePlatform(platform, name.str()))
+            return true;
+
+         start = index + 1;
+         index = exclusion.findSub(start, ',', len);
+      }
+
+      return false;
+   }
+   return Project::validatePlatform(platform, exclusion);
+}
+
 static inline void loadModuleCollection(PlatformType platform, path_t collectionPath, ConfigFile::Collection& modules, 
    ProjectCollection::ProjectSpecs& projectSpecs)
 {
@@ -538,7 +559,10 @@ static inline void loadModuleCollection(PlatformType platform, path_t collection
          spec->profile = ustr_t(profileStr.str()).clone();
       }
 
-      if (node.readAttribute(PLATFORM_ATTR, platformStr) && !Project::validatePlatform(platform, platformStr.str())) {
+      if (node.readAttribute(PLATFORM_ATTR, platformStr) && !Project::validateOSPlatform(platform, platformStr.str())) {
+         continue;
+      }
+      if (node.readAttribute(EXCLUSION_ATTR, platformStr) && isExcluded(platform, platformStr.str())) {
          continue;
       }
 
