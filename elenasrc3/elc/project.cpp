@@ -166,7 +166,7 @@ void Project :: loadSourceFiles(ConfigFile& config, ConfigFile::Node& configRoot
          if (!moduleNode.readAttribute("hints", hints)) {
             hints.clear();
          }
-         if (moduleNode.readAttribute(PLATFORM_ATTR, platform) && !validatePlatform(platform.str()))
+         if (moduleNode.readAttribute(PLATFORM_ATTR, platform) && !validateOSPlatform(platform.str()))
             continue;
 
          ReferenceName ns(Namespace(), subNs.str());

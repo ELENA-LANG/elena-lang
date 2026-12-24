@@ -2,7 +2,9 @@ import extensions;
 
 public Program()
 {
-   int size := 3;
+   pointer ptr := default;
 
-   size |= 4;
+   if (ptr == default) {
+      Console.writeLine("ptr is emptry")
+   }
 }

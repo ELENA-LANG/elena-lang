@@ -58,9 +58,9 @@ In development:
   - drawing triangle : debug
   - second stage
   ---------------------------------------
-  * current : backlog
+  * backlog
   ====================================== 
-  - support func == default, where func is __winapi_fn_ptr / handle / pointer / int 
+  - support native operation : func == default, where func is __winapi_fn_ptr / handle / int 
   - fix : auto collection := $["Hello", "World"];
   - int |= intconst doesn't work??
   ---------------------------------------
@@ -68,6 +68,10 @@ In development:
   ====================================== 
   - ctrl+s - save all
   - ide : go to source
+  -------------------------------------- 
+  * current : support native operation pointer == default
+  ====================================== 
+  - support native comparison operation with default (two paths : first support native operation with default one)
   -------------------------------------- 
 
   === Iteration 48 (lang features; api refactoring; #880(compile in run-time)) ===

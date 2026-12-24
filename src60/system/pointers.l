@@ -67,6 +67,9 @@ public sealed const struct UnsafePointer : info("Unsafe weak pointer")
    get static UnsafePointer Default() : info("Returns a null-pointer")
       = default;
 
+   bool equal(pointer ptr) : info("Returns true if an argument <b>ptr</b> is equal to the object value; otherwise, false")
+      = _pointer == ptr;
+
    bool isUnassigned() : info("Returns true if it is a null-pointer<br/>Otherwise returns false")
    {
       ^ _pointer == 0;
